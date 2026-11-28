@@ -26,10 +26,6 @@ public class TextProps extends TextComponentProps<TextProps> {
     protected void applyTheme(Node node, Props props, ThemeInterface theme) {
         if (!(node instanceof Text t)) return;
 
-        if (getFontSize() != null) {
-            updateFontSize(t, ScaleProvider.scale(getFontSize()));
-        }
-
         applyFontStyling(t);
 
         applyTextStyling(t, theme, (TextProps) props);
@@ -45,7 +41,7 @@ public class TextProps extends TextComponentProps<TextProps> {
         int fontSize = props.getFontSize() != null ?
                 ScaleProvider.scale(props.getFontSize()) :
                 theme.typography().body();
-        updateFontSize(textNode, fontSize);
+        updateFontSize(textNode, resolveFontSize(fontSize));
     }
 
     /**

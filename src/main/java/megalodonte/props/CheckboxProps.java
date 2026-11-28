@@ -16,7 +16,8 @@ public class CheckboxProps extends TextComponentProps<CheckboxProps> {
 
         checkBox.setCursor(javafx.scene.Cursor.HAND);
 
-        int finalFontSize = getFontSize() != null ? ScaleProvider.scale(getFontSize()) : theme.typography().body();
+        int finalFontSize = resolveFontSize(getFontSize() != null ?
+                ScaleProvider.scale(getFontSize()) : theme.typography().body());
         updateFontSize(checkBox, finalFontSize);
 
         String finalTextColor = getFinalColor(textColor, theme.colors().textPrimary());

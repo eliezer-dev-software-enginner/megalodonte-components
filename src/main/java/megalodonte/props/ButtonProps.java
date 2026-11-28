@@ -297,8 +297,8 @@ public class ButtonProps extends TextComponentProps<ButtonProps> implements Padd
 // não é mais fixada por ButtonSize — evita texto cortado/sobrando quando a fonte
 // não bate exatamente com uma altura fixa por tamanho.
 
-        int finalFontSize = getFontSize() != null ? getFontSize() : preset.fontSize();
-        updateFontSize(button, ScaleProvider.scale(finalFontSize));
+        int fallbackFontSize = getFontSize() != null ? getFontSize() : preset.fontSize();
+        updateFontSize(button, resolveFontSize(ScaleProvider.scale(fallbackFontSize)));
 
         applyFontStyling(button);
 
@@ -356,6 +356,7 @@ public class ButtonProps extends TextComponentProps<ButtonProps> implements Padd
 
     @Override
     protected void bindStates(Node node) {
+        super.bindStates(node);
         bind(node, bgColorState, color -> applyColor(node, color, FX_BG_COLOR));
         bind(node, textColorState, color -> applyColor(node, color, FX_TEXT_FILL));
     }

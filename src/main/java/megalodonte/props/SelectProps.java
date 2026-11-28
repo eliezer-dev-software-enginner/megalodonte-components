@@ -135,13 +135,11 @@ public class SelectProps extends TextComponentProps<SelectProps> implements Padd
             cBox.setDisable(true);
         }
 
-        if (getFontSize() != null) {
-            updateFontSize(cBox, ScaleProvider.scale(getFontSize()));
-        } else {
-            int fontSize = theme.typography().small();
-            updateFontSize(cBox, fontSize);
-            updatePlaceholderFontSize(cBox.getEditor(), fontSize);
-        }
+        int fontSize = getFontSize() != null ?
+                ScaleProvider.scale(getFontSize()) : theme.typography().small();
+        fontSize = resolveFontSize(fontSize);
+        updateFontSize(cBox, fontSize);
+        updatePlaceholderFontSize(cBox.getEditor(), fontSize);
 
         // Background
         String finalBgColor = getFinalBackgroundColor(theme, bgColor);

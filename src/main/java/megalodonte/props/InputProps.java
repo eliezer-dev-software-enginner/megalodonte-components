@@ -168,6 +168,26 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
     protected String placeholderColor;
 
     @Override
+    protected void bindStates(Node node) {
+        super.bindStates(node);
+        bind(node, fontSizeState, value -> {
+            if (value == null) return;
+            Node target = fontSizeTarget(node);
+            if (target instanceof TextInputControl input) {
+                updatePlaceholderFontSize(input, ScaleProvider.scale(value));
+            }
+        });
+    }
+
+    @Override
+    protected Node fontSizeTarget(Node node) {
+        if (node instanceof StackPane stack && !stack.getChildren().isEmpty()) {
+            return stack.getChildren().getFirst();
+        }
+        return node;
+    }
+
+    @Override
     protected void applyTheme(Node node, Props props, ThemeInterface theme) {
 
         if (node instanceof TextArea textArea) {
@@ -179,14 +199,6 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
 
         var input = (TextInputControl) stackPane.getChildren().get(0);
         if(input == null) return;
-
-        if (getFontSize() != null) {
-            updateFontSize(input, ScaleProvider.scale(getFontSize()));
-        }
-
-        if (getFontSizeState() != null) {
-            getFontSizeState().subscribe(v -> updateFontSize(input, ScaleProvider.scale(v)));
-        }
 
         if(disabled){
             input.setDisable(true);
@@ -274,8 +286,9 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
         // de forma confiável (limitação documentada do JavaFX CSS pra
         // propriedades multi-camada; ver TextAreaInput/text-area.css).
 
-        if (getFontSize() != null) {
-            updateFontSize(textArea, ScaleProvider.scale(getFontSize()));
+        if (getFontSize() != null || fontSizeState != null) {
+            int fontSize = getFontSize() != null ? getFontSize() : theme.typography().body();
+            updateFontSize(textArea, resolveFontSize(ScaleProvider.scale(fontSize)));
         }
 
         applyFontFamily(textArea);
@@ -429,6 +442,7 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
         int fontSize = props.getFontSize() != null ?
                 ScaleProvider.scale(props.getFontSize()) :
                 theme.typography().body();
+        fontSize = resolveFontSize(fontSize);
         updateFontSize(inputNode, fontSize);
 
         // Explicitly set placeholder font size to match input font size

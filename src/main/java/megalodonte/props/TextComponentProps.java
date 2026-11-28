@@ -1,11 +1,14 @@
 package megalodonte.props;
 
 import javafx.scene.Node;
+import megalodonte.base.scale.ScaleProvider;
 import megalodonte.base.state.ReadableState;
+import megalodonte.base.state.State;
 import megalodonte.base.theme.Fonts;
 import megalodonte.styles.util.StyleUtils;
 
 import static megalodonte.styles.util.StyleUtils.applyStyleProperty;
+import static megalodonte.styles.util.StyleUtils.updateFontSize;
 
 public abstract class TextComponentProps<T extends TextComponentProps<T>> extends Props {
     protected Integer fontSize;
@@ -22,6 +25,33 @@ public abstract class TextComponentProps<T extends TextComponentProps<T>> extend
     public T fontSize(ReadableState<Integer> state) {
         this.fontSizeState = state;
         return (T) this;
+    }
+
+    /** Convenience overload: {@link State} is a {@link ReadableState}. */
+    public T fontSize(State<Integer> state) {
+        return fontSize((ReadableState<Integer>) state);
+    }
+
+    @Override
+    protected void bindStates(Node node) {
+        super.bindStates(node);
+        bind(node, fontSizeState, value -> {
+            if (value != null) {
+                updateFontSize(fontSizeTarget(node), ScaleProvider.scale(value));
+            }
+        });
+    }
+
+    /** Node that receives {@code -fx-font-size}; inputs target their inner text control. */
+    protected Node fontSizeTarget(Node node) {
+        return node;
+    }
+
+    /** Scaled reactive font size, or the already scaled fallback when no value is available. */
+    protected int resolveFontSize(int scaledFallback) {
+        if (fontSizeState == null) return scaledFallback;
+        Integer value = fontSizeState.get();
+        return value != null ? ScaleProvider.scale(value) : scaledFallback;
     }
 
     public T bold() {

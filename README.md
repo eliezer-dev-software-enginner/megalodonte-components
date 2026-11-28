@@ -185,6 +185,9 @@ specifically need `TilePane`'s equal-size-cell layout.
 ```java
 new Text("Hello world", new TextProps().fontSize(90))
 new Text(someReadableState)                 // reactive: re-renders on change
+
+State<Integer> titleSize = State.of(24);
+new Text("Title", new TextProps().fontSize(titleSize)) // updates when titleSize changes
 ```
 
 Constructors: `Text(String)`, `Text(String, TextProps)`,
@@ -192,9 +195,10 @@ Constructors: `Text(String)`, `Text(String, TextProps)`,
 `ReadableState` variants subscribe and update the rendered text automatically.
 
 `TextProps` (extends `TextComponentProps<T>`, shared with `Input`/`Button`):
-`fontSize(int)` / `fontSize(ReadableState<Integer>)`, `bold()`, `fontWeight(String)`,
-`color(String)`/`textColor(String)` (alias), `tone(TextTone)` — `PRIMARY` (default,
-`theme.colors().textPrimary()`), `SECONDARY`/`DISABLED`
+`fontSize(int)`, `fontSize(State<Integer>)` / `fontSize(ReadableState<Integer>)`
+(reactive: updates the node and keeps the value on theme changes), `bold()`,
+`fontWeight(String)`, `color(String)`/`textColor(String)` (alias), `tone(TextTone)`
+— `PRIMARY` (default, `theme.colors().textPrimary()`), `SECONDARY`/`DISABLED`
 (`theme.colors().textSecondary()`), `INVERTED` (`theme.colors().background()`).
 Without an explicit `fontSize`, text falls back to `theme.typography().body()`.
 
