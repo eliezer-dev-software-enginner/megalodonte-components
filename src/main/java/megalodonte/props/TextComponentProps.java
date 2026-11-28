@@ -14,7 +14,9 @@ public abstract class TextComponentProps<T extends TextComponentProps<T>> extend
     protected Integer fontSize;
     protected ReadableState<Integer> fontSizeState;
     protected String fontWeight;
+    protected ReadableState<String> fontWeightState;
     protected String textColor;
+    protected ReadableState<String> textColorState;
     protected String fontFamily;
 
     public T fontSize(int fontSize) {
@@ -40,6 +42,12 @@ public abstract class TextComponentProps<T extends TextComponentProps<T>> extend
                 updateFontSize(fontSizeTarget(node), ScaleProvider.scale(value));
             }
         });
+        bind(node, fontWeightState, value -> applyFontStyling(fontSizeTarget(node)));
+        bind(node, textColorState, value -> {
+            if (value != null) {
+                applyReactiveTextColor(textColorTarget(node), value);
+            }
+        });
     }
 
     /** Node that receives {@code -fx-font-size}; inputs target their inner text control. */
@@ -54,6 +62,30 @@ public abstract class TextComponentProps<T extends TextComponentProps<T>> extend
         return value != null ? ScaleProvider.scale(value) : scaledFallback;
     }
 
+    /** Node that receives the reactive text color; text nodes use {@code -fx-fill}. */
+    protected Node textColorTarget(Node node) {
+        return fontSizeTarget(node);
+    }
+
+    /** Applies the reactive text color with the CSS property used by the target node. */
+    protected void applyReactiveTextColor(Node node, String color) {
+        applyStyleProperty(node, color, StyleUtils.FX_TEXT_FILL);
+    }
+
+    /** Reactive text color, or the themed fallback when no value is available. */
+    protected String resolveTextColor(String fallback) {
+        if (textColorState == null) return fallback;
+        String value = textColorState.get();
+        return value != null ? value : fallback;
+    }
+
+    /** Reactive font weight, or the static fallback when no value is available. */
+    protected String resolveFontWeight(String fallback) {
+        if (fontWeightState == null) return fallback;
+        String value = fontWeightState.get();
+        return value != null ? value : fallback;
+    }
+
     public T bold() {
         this.fontWeight = "bold";
         return (T) this;
@@ -62,6 +94,16 @@ public abstract class TextComponentProps<T extends TextComponentProps<T>> extend
     public T fontWeight(String weight) {
         this.fontWeight = weight;
         return (T) this;
+    }
+
+    public T fontWeight(ReadableState<String> state) {
+        this.fontWeightState = state;
+        return (T) this;
+    }
+
+    /** Convenience overload: {@link State} is a {@link ReadableState}. */
+    public T fontWeight(State<String> state) {
+        return fontWeight((ReadableState<String>) state);
     }
 
     public Integer getFontSize() {
@@ -74,6 +116,10 @@ public abstract class TextComponentProps<T extends TextComponentProps<T>> extend
 
     public String getFontWeight() {
         return fontWeight;
+    }
+
+    public ReadableState<String> getFontWeightState() {
+        return fontWeightState;
     }
 
     /** Ex.: {@code "'Courier New', monospace"} — qualquer valor CSS válido de font-family. */
@@ -97,8 +143,22 @@ public abstract class TextComponentProps<T extends TextComponentProps<T>> extend
         return (T) this;
     }
 
+    public T textColor(ReadableState<String> state) {
+        this.textColorState = state;
+        return (T) this;
+    }
+
+    /** Convenience overload: {@link State} is a {@link ReadableState}. */
+    public T textColor(State<String> state) {
+        return textColor((ReadableState<String>) state);
+    }
+
     public String getTextColor() {
         return textColor;
+    }
+
+    public ReadableState<String> getTextColorState() {
+        return textColorState;
     }
 
     protected void applyColor(Node node, String color, String fxField) {
@@ -113,12 +173,13 @@ public abstract class TextComponentProps<T extends TextComponentProps<T>> extend
     }
 
     protected void applyFontStyling(Node node) {
+        String weight = resolveFontWeight(fontWeight);
         if (fontFamily != null && !fontFamily.isBlank()) {
-            String resolvedFamily = Fonts.resolveWeightedFamily(fontFamily, fontWeight);
+            String resolvedFamily = Fonts.resolveWeightedFamily(fontFamily, weight);
             applyStyleProperty(node, resolvedFamily, "-fx-font-family");
         }
-        if (fontWeight != null && !fontWeight.isBlank()) {
-            applyStyleProperty(node, fontWeight, StyleUtils.FX_FONT_WEIGHT); // fallback normal/bold puro
+        if (weight != null && !weight.isBlank()) {
+            applyStyleProperty(node, weight, StyleUtils.FX_FONT_WEIGHT); // fallback normal/bold puro
         }
     }
 }

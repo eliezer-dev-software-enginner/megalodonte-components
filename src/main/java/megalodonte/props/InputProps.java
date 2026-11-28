@@ -260,6 +260,7 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
 
         // Apply text styling to input
         applyInputTextStyling(input, theme, (InputProps) props);
+        applyFontStyling(input);
     }
 
 
@@ -291,7 +292,7 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
             updateFontSize(textArea, resolveFontSize(ScaleProvider.scale(fontSize)));
         }
 
-        applyFontFamily(textArea);
+        applyFontStyling(textArea);
         textArea.setEditable(editable);
 
         if (height > 0) {
@@ -453,15 +454,14 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
      * Gets the final text color for input components with custom color fallback.
      */
     protected String getFinalInputTextColor(ThemeInterface theme, InputProps props) {
-        if (textColor != null && !textColor.isBlank()) {
-            return textColor;
-        }
-
-        return switch (props.getTone()) {
-            case PRIMARY -> theme.colors().textPrimary();
-            case SECONDARY, DISABLED -> theme.colors().textSecondary();
-            case INVERTED -> theme.colors().background();
-        };
+        String fallback = textColor != null && !textColor.isBlank()
+                ? textColor
+                : switch (props.getTone()) {
+                    case PRIMARY -> theme.colors().textPrimary();
+                    case SECONDARY, DISABLED -> theme.colors().textSecondary();
+                    case INVERTED -> theme.colors().background();
+                };
+        return resolveTextColor(fallback);
     }
 
 }

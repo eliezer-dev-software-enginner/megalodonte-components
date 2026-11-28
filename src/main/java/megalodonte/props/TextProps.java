@@ -23,6 +23,11 @@ public class TextProps extends TextComponentProps<TextProps> {
 
 
     @Override
+    protected void applyReactiveTextColor(Node node, String color) {
+        updateTextColor(node, color);
+    }
+
+    @Override
     protected void applyTheme(Node node, Props props, ThemeInterface theme) {
         if (!(node instanceof Text t)) return;
 
@@ -48,14 +53,13 @@ public class TextProps extends TextComponentProps<TextProps> {
      * Gets the final text color based on tone with custom color fallback.
      */
     protected String getFinalTextColor(ThemeInterface theme, TextProps props) {
-        if (textColor != null && !textColor.isBlank()) {
-            return textColor;
-        }
-
-        return switch (props.getTone()) {
-            case PRIMARY -> theme.colors().textPrimary();
-            case SECONDARY, DISABLED -> theme.colors().textSecondary();
-            case INVERTED -> theme.colors().background();
-        };
+        String fallback = textColor != null && !textColor.isBlank()
+                ? textColor
+                : switch (props.getTone()) {
+                    case PRIMARY -> theme.colors().textPrimary();
+                    case SECONDARY, DISABLED -> theme.colors().textSecondary();
+                    case INVERTED -> theme.colors().background();
+                };
+        return resolveTextColor(fallback);
     }
 }

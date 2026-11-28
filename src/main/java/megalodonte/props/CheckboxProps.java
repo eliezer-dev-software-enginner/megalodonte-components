@@ -20,8 +20,9 @@ public class CheckboxProps extends TextComponentProps<CheckboxProps> {
                 ScaleProvider.scale(getFontSize()) : theme.typography().body());
         updateFontSize(checkBox, finalFontSize);
 
-        String finalTextColor = getFinalColor(textColor, theme.colors().textPrimary());
+        String finalTextColor = resolveTextColor(getFinalColor(textColor, theme.colors().textPrimary()));
         updateTextColor_Input(checkBox, finalTextColor);
+        applyFontStyling(checkBox);
 
         applyBoxStyling(checkBox, theme);
         checkBox.selectedProperty().addListener((obs, old, isSelected) -> applyBoxStyling(checkBox, theme));

@@ -41,6 +41,30 @@ class TextTest {
     }
 
     @Test
+    void testTextColorStateUpdatesText() {
+        State<String> color = State.of("#112233");
+        Text text = new Text("Cor", new TextProps().textColor(color));
+
+        assertTrue(text.getJavaFxNode().getStyle().contains("-fx-fill: #112233"));
+
+        color.set("#445566");
+
+        assertTrue(text.getJavaFxNode().getStyle().contains("-fx-fill: #445566"));
+    }
+
+    @Test
+    void testFontWeightStateUpdatesText() {
+        State<String> weight = State.of("400");
+        Text text = new Text("Peso", new TextProps().fontWeight(weight));
+
+        assertTrue(text.getJavaFxNode().getStyle().contains("-fx-font-weight: 400"));
+
+        weight.set("700");
+
+        assertTrue(text.getJavaFxNode().getStyle().contains("-fx-font-weight: 700"));
+    }
+
+    @Test
     void testTextClicksDisabled() {
         // Test that Text components have clicks disabled by default
         assertDoesNotThrow(() -> {

@@ -187,7 +187,12 @@ new Text("Hello world", new TextProps().fontSize(90))
 new Text(someReadableState)                 // reactive: re-renders on change
 
 State<Integer> titleSize = State.of(24);
-new Text("Title", new TextProps().fontSize(titleSize)) // updates when titleSize changes
+State<String> titleColor = State.of("#1F2937");
+State<String> titleWeight = State.of("700");
+new Text("Title", new TextProps()
+        .fontSize(titleSize)
+        .textColor(titleColor)
+        .fontWeight(titleWeight)) // all three update when the states change
 ```
 
 Constructors: `Text(String)`, `Text(String, TextProps)`,
@@ -195,12 +200,15 @@ Constructors: `Text(String)`, `Text(String, TextProps)`,
 `ReadableState` variants subscribe and update the rendered text automatically.
 
 `TextProps` (extends `TextComponentProps<T>`, shared with `Input`/`Button`):
-`fontSize(int)`, `fontSize(State<Integer>)` / `fontSize(ReadableState<Integer>)`
-(reactive: updates the node and keeps the value on theme changes), `bold()`,
-`fontWeight(String)`, `color(String)`/`textColor(String)` (alias), `tone(TextTone)`
-— `PRIMARY` (default, `theme.colors().textPrimary()`), `SECONDARY`/`DISABLED`
+`fontSize(int)`, `fontSize(State<Integer>)` / `fontSize(ReadableState<Integer>)`,
+`fontWeight(String)`, `fontWeight(State<String>)` / `fontWeight(ReadableState<String>)`,
+`color(String)`/`textColor(String)` (alias), `textColor(State<String>)` /
+`textColor(ReadableState<String>)`, `bold()`, `tone(TextTone)` — `PRIMARY` (default,
+`theme.colors().textPrimary()`), `SECONDARY`/`DISABLED`
 (`theme.colors().textSecondary()`), `INVERTED` (`theme.colors().background()`).
-Without an explicit `fontSize`, text falls back to `theme.typography().body()`.
+The state overloads are reactive: they update the node and keep the value on
+theme changes. Without an explicit `fontSize`, text falls back to
+`theme.typography().body()`.
 
 > **`TextVariant` was removed** (previously `TITLE`/`SUBTITLE`/`BODY`/`SMALL`, a
 > shortcut for `theme.typography().resolve(variant)`). Use `.fontSize(...)` with the

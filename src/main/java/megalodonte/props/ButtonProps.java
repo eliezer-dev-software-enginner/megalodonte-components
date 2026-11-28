@@ -34,7 +34,6 @@ public class ButtonProps extends TextComponentProps<ButtonProps> implements Padd
 
     //----------------States
     private ReadableState<String> bgColorState;
-    private ReadableState<String> textColorState;
 
 
     // Fluent API methods — padding inherited from Paddable<ButtonProps>
@@ -97,11 +96,6 @@ public class ButtonProps extends TextComponentProps<ButtonProps> implements Padd
 
     public ButtonProps borderRadius(int borderRadius) {
         this.borderRadius = borderRadius;
-        return this;
-    }
-
-    public ButtonProps textColor(ReadableState<String> textColorState) {
-        this.textColorState = textColorState;
         return this;
     }
 
@@ -358,6 +352,5 @@ public class ButtonProps extends TextComponentProps<ButtonProps> implements Padd
     protected void bindStates(Node node) {
         super.bindStates(node);
         bind(node, bgColorState, color -> applyColor(node, color, FX_BG_COLOR));
-        bind(node, textColorState, color -> applyColor(node, color, FX_TEXT_FILL));
     }
 }

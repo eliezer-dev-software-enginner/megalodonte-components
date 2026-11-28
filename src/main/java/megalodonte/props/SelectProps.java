@@ -171,7 +171,8 @@ public class SelectProps extends TextComponentProps<SelectProps> implements Padd
         if (textColor != null && !textColor.isBlank()) {
             finalTextColor = textColor;
         }
-        updateTextColor_Input(cBox, finalTextColor);
+        updateTextColor_Input(cBox, resolveTextColor(finalTextColor));
+        applyFontStyling(cBox);
 
         // Placeholder color from theme
         updatePlaceholderColor(cBox, theme.colors().placeholder());
