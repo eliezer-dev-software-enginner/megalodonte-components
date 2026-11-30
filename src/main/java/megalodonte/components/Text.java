@@ -10,13 +10,11 @@ public class Text extends TextComponent {
     public Text(String textContent){
         super(new javafx.scene.text.Text(textContent), new TextProps());
         this.text = (javafx.scene.text.Text) this.node;
-        disableClicks();
     }
 
     public Text(String textContent, TextProps props){
         super(new javafx.scene.text.Text(textContent), props);
         this.text = (javafx.scene.text.Text) this.node;
-        disableClicks();
     }
 
 
@@ -25,7 +23,6 @@ public class Text extends TextComponent {
         this.text = (javafx.scene.text.Text) this.node;
 
         state.subscribe(text::setText);
-        disableClicks();
     }
 
     public Text(ReadableState<String> state, TextProps props) {
@@ -33,7 +30,6 @@ public class Text extends TextComponent {
         this.text = (javafx.scene.text.Text) this.node;
 
         state.subscribe(text::setText);
-        disableClicks();
     }
 
     private void disableClicks() {

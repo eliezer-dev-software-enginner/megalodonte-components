@@ -65,12 +65,21 @@ class TextTest {
     }
 
     @Test
-    void testTextClicksDisabled() {
-        // Test that Text components have clicks disabled by default
+    void testTextReceivesMouseEvents() {
+        // Text must stay pickable so wrappers such as Draggable can receive mouse events
         assertDoesNotThrow(() -> {
-            Text text = new Text("Click Disabled Text");
+            Text text = new Text("Clickable Text");
             assertNotNull(text);
-            // Text components should be mouse transparent to avoid accidental clicks
+            assertFalse(text.getJavaFxNode().isMouseTransparent());
+
+            Text textWithProps = new Text("Clickable Text", new TextProps());
+            assertFalse(textWithProps.getJavaFxNode().isMouseTransparent());
+
+            Text textWithState = new Text(State.of("Clickable Text"));
+            assertFalse(textWithState.getJavaFxNode().isMouseTransparent());
+
+            Text textWithStateAndProps = new Text(State.of("Clickable Text"), new TextProps());
+            assertFalse(textWithStateAndProps.getJavaFxNode().isMouseTransparent());
         });
     }
 }
