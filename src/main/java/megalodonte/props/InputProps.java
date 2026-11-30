@@ -15,7 +15,7 @@ import megalodonte.base.theme.ThemeInterface;
 import static megalodonte.styles.util.StyleUtils.*;
 
 //TODO: criar placeholderSize
-public class InputProps extends TextComponentProps<InputProps> implements Paddable<InputProps> {
+public class InputProps extends TextComponentProps<InputProps> implements Paddable<InputProps>, megalodonte.contracts.InputPropsContract<InputProps> {
 
     //TODO: mover para InputProps
     @Deprecated(forRemoval = true)

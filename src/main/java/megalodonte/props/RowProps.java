@@ -11,7 +11,7 @@ import megalodonte.styles.util.StyleUtils;
 
 import static megalodonte.styles.util.StyleUtils.applyBackgroundStyling;
 
-public class RowProps extends LayoutProps<RowProps> {
+public class RowProps extends LayoutProps<RowProps> implements megalodonte.contracts.RowPropsContract<RowProps> {
     protected String bgColor;
     protected boolean fillWidth;
     private boolean fillHeight = false;

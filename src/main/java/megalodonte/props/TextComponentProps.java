@@ -10,7 +10,7 @@ import megalodonte.styles.util.StyleUtils;
 import static megalodonte.styles.util.StyleUtils.applyStyleProperty;
 import static megalodonte.styles.util.StyleUtils.updateFontSize;
 
-public abstract class TextComponentProps<T extends TextComponentProps<T>> extends Props {
+public abstract class TextComponentProps<T extends TextComponentProps<T>> extends Props implements megalodonte.contracts.TextPropsContract<T> {
     protected Integer fontSize;
     protected ReadableState<Integer> fontSizeState;
     protected String fontWeight;

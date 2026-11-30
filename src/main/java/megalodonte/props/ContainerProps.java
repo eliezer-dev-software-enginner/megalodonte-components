@@ -12,7 +12,7 @@ import java.util.Objects;
 
 import static megalodonte.styles.util.StyleUtils.applyBackgroundStyling;
 
-public class ContainerProps extends LayoutProps<ContainerProps> {
+public class ContainerProps extends LayoutProps<ContainerProps> implements megalodonte.contracts.ContainerPropsContract<ContainerProps> {
 
     protected String bgColor;
     protected String bgImage;

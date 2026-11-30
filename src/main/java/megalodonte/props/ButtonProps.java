@@ -15,7 +15,7 @@ import static megalodonte.common_platform.ButtonVariant.DISABLED;
 import static megalodonte.common_platform.ButtonVariant.GHOST;
 import static megalodonte.styles.util.StyleUtils.*;
 
-public class ButtonProps extends TextComponentProps<ButtonProps> implements Paddable<ButtonProps> {
+public class ButtonProps extends TextComponentProps<ButtonProps> implements Paddable<ButtonProps>, megalodonte.contracts.ButtonPropsContract<ButtonProps> {
     private int height;
     private boolean fillWidth;
     protected String bgColor;

@@ -12,7 +12,7 @@ import java.util.Objects;
 
 import static megalodonte.styles.util.StyleUtils.applyBackgroundStyling;
 
-public class ColumnProps extends LayoutProps<ColumnProps> {
+public class ColumnProps extends LayoutProps<ColumnProps> implements megalodonte.contracts.ColumnPropsContract<ColumnProps> {
     private boolean fillHeight;
     private boolean fillWidth;
     protected String bgColor;

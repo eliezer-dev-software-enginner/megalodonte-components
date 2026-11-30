@@ -5,7 +5,7 @@ import javafx.scene.layout.Region;
 import megalodonte.base.scale.ScaleProvider;
 import megalodonte.base.theme.ThemeInterface;
 
-public abstract class LayoutProps<T extends LayoutProps<T>> extends Props implements Paddable<T> {
+public abstract class LayoutProps<T extends LayoutProps<T>> extends Props implements Paddable<T>, megalodonte.contracts.LayoutPropsContract<T> {
     protected double minWidth = -1;
     protected double maxWidth = -1;
     protected double width = -1;
@@ -17,6 +17,11 @@ public abstract class LayoutProps<T extends LayoutProps<T>> extends Props implem
     protected int paddingUnitsDown = UNSET;
     protected int paddingUnitsLeft = UNSET;
     protected Runnable onClick;
+
+    @Override
+    public T paddingAll(int units) {
+        return Paddable.super.paddingAll(units);
+    }
 
     @SuppressWarnings("unchecked")
     public T minWidth(double minWidth) {

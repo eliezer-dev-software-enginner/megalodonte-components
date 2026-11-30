@@ -5,7 +5,7 @@ import javafx.scene.image.ImageView;
 import megalodonte.base.scale.ScaleProvider;
 import megalodonte.base.theme.ThemeInterface;
 
-public class ImageProps extends Props {
+public class ImageProps extends Props implements megalodonte.contracts.ImagePropsContract<ImageProps> {
     private double width = 100;
     private double height = 100;
     private Boolean preserveRatio = true;
