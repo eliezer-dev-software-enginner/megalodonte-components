@@ -7,7 +7,7 @@ import megalodonte.base.theme.ThemeInterface;
 
 import static megalodonte.styles.util.StyleUtils.*;
 
-public class SelectProps extends TextComponentProps<SelectProps> implements Paddable<SelectProps> {
+public class SelectProps extends TextComponentProps<SelectProps> implements Paddable<SelectProps>, megalodonte.contracts.SelectPropsContract<SelectProps> {
     private double minWidth;
     private double maxWidth;
     private double maxHeight;
@@ -15,6 +15,12 @@ public class SelectProps extends TextComponentProps<SelectProps> implements Padd
     private int paddingUnitsTop = UNSET;
     private int paddingUnitsLeft = UNSET;
     private int paddingUnitsRight = UNSET;
+
+    @Override public SelectProps paddingAll(int units) { return Paddable.super.paddingAll(units); }
+    @Override public SelectProps paddingTop(int units) { return Paddable.super.paddingTop(units); }
+    @Override public SelectProps paddingRight(int units) { return Paddable.super.paddingRight(units); }
+    @Override public SelectProps paddingDown(int units) { return Paddable.super.paddingDown(units); }
+    @Override public SelectProps paddingLeft(int units) { return Paddable.super.paddingLeft(units); }
 
     private int height;
 
