@@ -9,7 +9,7 @@ import megalodonte.base.theme.ThemeInterface;
 
 import static megalodonte.styles.util.StyleUtils.*;
 
-public class CardProps extends Props implements Paddable<CardProps> {
+public class CardProps extends Props implements Paddable<CardProps>, megalodonte.contracts.CardPropsContract<CardProps> {
 
     private final DropShadow normal =
             new DropShadow(8, Color.rgb(0, 0, 0, 0.15));
@@ -26,6 +26,12 @@ public class CardProps extends Props implements Paddable<CardProps> {
     protected int paddingUnitsRight = UNSET;
     protected int paddingUnitsDown = UNSET;
     protected int paddingUnitsLeft = UNSET;
+
+    @Override public CardProps paddingAll(int units) { return Paddable.super.paddingAll(units); }
+    @Override public CardProps paddingTop(int units) { return Paddable.super.paddingTop(units); }
+    @Override public CardProps paddingRight(int units) { return Paddable.super.paddingRight(units); }
+    @Override public CardProps paddingDown(int units) { return Paddable.super.paddingDown(units); }
+    @Override public CardProps paddingLeft(int units) { return Paddable.super.paddingLeft(units); }
 
     private int height;
     private int width;
