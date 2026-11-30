@@ -121,6 +121,11 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
     protected int paddingUnitsLeft = UNSET;
 
     // Fluent API methods — padding inherited from Paddable<InputProps>
+    @Override public InputProps paddingAll(int units) { return Paddable.super.paddingAll(units); }
+    @Override public InputProps paddingTop(int units) { return Paddable.super.paddingTop(units); }
+    @Override public InputProps paddingRight(int units) { return Paddable.super.paddingRight(units); }
+    @Override public InputProps paddingDown(int units) { return Paddable.super.paddingDown(units); }
+    @Override public InputProps paddingLeft(int units) { return Paddable.super.paddingLeft(units); }
     public InputProps bgColor(String bgColor) {
         this.bgColor = bgColor;
         return  this;
