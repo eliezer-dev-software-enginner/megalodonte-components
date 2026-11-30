@@ -18,7 +18,7 @@ import java.util.Locale;
 
 import static megalodonte.styles.util.StyleUtils.*;
 
-public class DatePickerProps extends Props implements Paddable<DatePickerProps> {
+public class DatePickerProps extends Props implements Paddable<DatePickerProps>, megalodonte.contracts.DatePickerPropsContract<DatePickerProps> {
     private DateTimeFormatter formatter;
     private Locale locale;
     private String promptText;
@@ -115,6 +115,12 @@ public class DatePickerProps extends Props implements Paddable<DatePickerProps> 
     protected int paddingUnitsRight = UNSET;
     protected int paddingUnitsDown = UNSET;
     protected int paddingUnitsLeft = UNSET;
+
+    @Override public DatePickerProps paddingAll(int units) { return Paddable.super.paddingAll(units); }
+    @Override public DatePickerProps paddingTop(int units) { return Paddable.super.paddingTop(units); }
+    @Override public DatePickerProps paddingRight(int units) { return Paddable.super.paddingRight(units); }
+    @Override public DatePickerProps paddingDown(int units) { return Paddable.super.paddingDown(units); }
+    @Override public DatePickerProps paddingLeft(int units) { return Paddable.super.paddingLeft(units); }
 
     // Fluent API methods
     @SuppressWarnings("unchecked")
@@ -411,11 +417,11 @@ public class DatePickerProps extends Props implements Paddable<DatePickerProps> 
 
         updatePlaceholderColor(datePicker.getEditor(), finalPlaceholderColor);
 
-        int fontSize = theme.typography().body();
-        updateFontSize(datePicker.getEditor(), fontSize);
+        int resolvedFontSize = fontSize != null ? ScaleProvider.scale(fontSize) : theme.typography().body();
+        updateFontSize(datePicker.getEditor(), resolvedFontSize);
 
         // Set placeholder font size to match
-        updatePlaceholderFontSize(datePicker.getEditor(), fontSize);
+        updatePlaceholderFontSize(datePicker.getEditor(), resolvedFontSize);
     }
 
     /**
