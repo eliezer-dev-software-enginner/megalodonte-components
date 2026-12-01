@@ -681,8 +681,7 @@ Pass `acceptsInput` and `acceptsOutput` as the last two arguments of `DiagramCan
 
 ## License
 
-No license file is present in this repository. The licensing terms need to be
-confirmed by the project owner before reuse or redistribution.
+This project is licensed under the [MIT License](LICENSE).
 
 ## Author
 
