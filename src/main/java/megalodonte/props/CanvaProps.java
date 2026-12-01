@@ -16,7 +16,7 @@ import static megalodonte.styles.util.StyleUtils.applyBorderStyling;
  * line the way {@code VBox}/{@code HBox} do, so there's no "gap between items"
  * to apply.
  */
-public class CanvaProps extends LayoutProps<CanvaProps> {
+public class CanvaProps extends LayoutProps<CanvaProps> implements megalodonte.contracts.CanvaPropsContract<CanvaProps> {
     protected String bgColor;
     protected String borderColor;
     protected int borderWidth;
