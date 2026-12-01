@@ -9,7 +9,7 @@ import megalodonte.base.scale.ScaleProvider;
 import megalodonte.base.theme.ThemeInterface;
 import megalodonte.styles.util.StyleUtils;
 
-public class FlowRowProps extends LayoutProps<FlowRowProps> {
+public class FlowRowProps extends LayoutProps<FlowRowProps> implements megalodonte.contracts.FlowRowPropsContract<FlowRowProps> {
     protected String bgColor;
     protected double vSpacing = -1;
     protected boolean fillWidth = false;

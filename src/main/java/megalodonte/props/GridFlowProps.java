@@ -7,7 +7,7 @@ import javafx.scene.layout.TilePane;
 import megalodonte.base.scale.ScaleProvider;
 import megalodonte.base.theme.ThemeInterface;
 
-public class GridFlowProps extends Props {
+public class GridFlowProps extends Props implements megalodonte.contracts.GridFlowPropsContract<GridFlowProps> {
     private double minWidth = -1;
     private double maxHeight;
     private int spacingVertical;
