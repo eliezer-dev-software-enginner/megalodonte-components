@@ -9,7 +9,7 @@ import megalodonte.base.theme.ThemeInterface;
 
 import static megalodonte.styles.util.StyleUtils.*;
 
-public class SimpleTableProps extends Props {
+public class SimpleTableProps extends Props implements megalodonte.contracts.SimpleTablePropsContract<SimpleTableProps> {
 
     protected String bgColor;
     protected String headerBgColor;
