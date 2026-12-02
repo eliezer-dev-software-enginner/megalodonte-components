@@ -2,6 +2,7 @@ package megalodonte.props;
 
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -19,7 +20,18 @@ public class ContainerProps extends LayoutProps<ContainerProps> implements megal
     private boolean themeBackground;
     private boolean themeSurface;
 
+    private boolean fillWidth = false;
     private boolean fillHeight = false;
+
+    @Override
+    public ContainerProps fillWidth() {
+        this.fillWidth = true;
+        return this;
+    }
+
+    public boolean hasFillWidth() {
+        return fillWidth;
+    }
 
     public ContainerProps fillHeight() {
         this.fillHeight = true;
@@ -79,6 +91,11 @@ public class ContainerProps extends LayoutProps<ContainerProps> implements megal
             if (fillHeight) {
                 node_.setMaxHeight(Double.MAX_VALUE);
                 VBox.setVgrow(node, Priority.ALWAYS);
+            }
+
+            if (fillWidth) {
+                node_.setMaxWidth(Double.MAX_VALUE);
+                HBox.setHgrow(node, Priority.ALWAYS);
             }
 
             if (bgImage != null) {

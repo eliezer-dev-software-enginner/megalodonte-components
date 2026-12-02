@@ -119,7 +119,8 @@ from `LayoutProps`, see below), `width/minWidth/maxWidth/height/maxHeight(double
 `bgColor(String)`, `themeBackground()` and `themeSurface()` (follow the active
 theme when it changes), `bgImage(String)` (classpath resource, takes priority over
 background colors, stretched to cover/centered), `fillHeight()` (opt in to growing inside a
-parent `VBox`), `onClick(Runnable)`.
+parent `VBox`), `fillWidth()` (opt in to growing inside a parent `HBox`/`Row`),
+`onClick(Runnable)`.
 
 ### `Column` / `Row`
 
