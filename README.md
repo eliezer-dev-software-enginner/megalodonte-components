@@ -585,6 +585,16 @@ return new MenuBar()
         .menu(suporteMenu);
 ```
 
+The first menu title is flush with the bar's left edge by default, so it aligns
+with sibling content in the same layout. Use `MenuBarProps` when the bar needs
+explicit insets; it supports the standard `paddingAll`, `paddingTop`,
+`paddingRight`, `paddingDown` and `paddingLeft` methods:
+
+```java
+return new MenuBar(new MenuBarProps().paddingAll(12))
+        .menu(new Menu("Opções").item("Abrir", action));
+```
+
 `Menu` is *not* a `Component` itself (it manages its own `Popup`, shown/hidden on
 click) — it only becomes visible once added to a `MenuBar`, which renders each
 menu's title as its trigger in an `HBox`. `MenuItem(String, Runnable)` — title +

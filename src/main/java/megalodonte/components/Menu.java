@@ -53,7 +53,11 @@ public class Menu {
         Text label = new Text(title, new TextProps().textColor(theme.colors().textPrimary()).bold());
         this.triggerLabel = (javafx.scene.text.Text) label.getJavaFxNode();
 
-        var triggerContainer = new Container(new ContainerProps().paddingAll(8)).children(label);
+        var triggerContainer = new Container(new ContainerProps()
+                .paddingTop(8)
+                .paddingRight(8)
+                .paddingDown(8)
+                .paddingLeft(0)).children(label);
         addHoverHighlight(triggerContainer.getJavaFxNode(), theme);
 
         this.trigger = new Clickable(triggerContainer).onClick(action == null ? this::toggle : action);
