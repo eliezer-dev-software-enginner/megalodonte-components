@@ -6,12 +6,14 @@ plugins {
     id("org.openjfx.javafxplugin") version "0.1.0"
 }
 
-group = "megalodonte"
-version = "1.0.0-beta"
+val jitpackBuild = System.getenv("JITPACK") == "true"
+group = if (jitpackBuild) System.getenv("GROUP") else "megalodonte"
+version = if (jitpackBuild) System.getenv("VERSION") else "1.0.0-beta"
 
 repositories {
     mavenCentral()
     mavenLocal()
+    if (jitpackBuild) maven { url = uri("https://jitpack.io") }
 }
 
 java {
@@ -48,7 +50,8 @@ dependencies {
     testImplementation("org.testfx:testfx-junit5:4.0.16-alpha")
     testImplementation("org.junit.jupiter:junit-jupiter-api:5.9.2")
 
-    implementation("megalodonte:megalodonte-base-desktop:1.0.0-beta")
+    implementation(if (jitpackBuild) "com.github.eliezer-dev-software-enginner:megalodonte-base:0.0.0"
+        else "megalodonte:megalodonte-base-desktop:1.0.0-beta")
 }
 
 tasks.test {

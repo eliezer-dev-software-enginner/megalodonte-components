@@ -20,9 +20,16 @@ Several examples below are adapted from a separate application, `plics-sw`.
 Its `Components`, screens, view models, and routes are not part of this repository;
 replace those references with your own application code.
 
-## Requirements and installation (Maven Local)
+## Requirements and installation
 
-Use JDK 25 and the included Gradle wrapper. The build declares JavaFX 25.0.1 and
+Generated applications resolve the tagged JitPack artifact by default:
+
+```kotlin
+repositories { mavenCentral(); maven { url = uri("https://jitpack.io") } }
+dependencies { implementation("com.github.eliezer-dev-software-enginner:megalodonte-components:0.0.0") }
+```
+
+For local ecosystem development, use JDK 25 and the included Gradle wrapper. The build declares JavaFX 25.0.1 and
 depends on `megalodonte-base-desktop:1.0.0-beta`. By default, `settings.gradle.kts`
 includes sibling directories `../megalodonte-base-desktop` and `../megalodonte-core` as
 composite builds when they exist. Without those sources, the required artifacts
