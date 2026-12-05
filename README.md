@@ -195,11 +195,13 @@ specifically need `TilePane`'s equal-size-cell layout.
   State<Boolean> fillLineWidth = State.of(false);
   State<Double> lineWidth = State.of(180.0);
   State<Double> lineHeight = State.of(1.0);
+  State<String> lineColor = State.of("#1F2937");
 
   var line = new HorizontalLine(new LineProps()
           .fillWidth(fillLineWidth)
           .width(lineWidth)
-          .height(lineHeight));
+          .height(lineHeight)
+          .color(lineColor));
   ```
 - `TextFlow` — thin wrapper around `javafx.scene.text.TextFlow`, single child.
 
