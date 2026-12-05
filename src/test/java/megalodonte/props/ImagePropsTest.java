@@ -6,6 +6,8 @@ import megalodonte.base.state.State;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ImagePropsTest {
 
@@ -38,5 +40,20 @@ class ImagePropsTest {
         width.set("largura inválida");
 
         assertEquals(ScaleProvider.scale(100), image.getFitWidth());
+    }
+
+    /** Confirma que a preservação da proporção acompanha o estado booleano. */
+    @Test
+    void reactivePreserveRatioUpdatesTheExistingImage() {
+        State<Boolean> preserveRatio = State.of(false);
+        ImageView image = new ImageView();
+
+        new ImageProps().preserveRatio(preserveRatio).apply(image);
+
+        assertFalse(image.isPreserveRatio());
+
+        preserveRatio.set(true);
+
+        assertTrue(image.isPreserveRatio());
     }
 }

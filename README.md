@@ -620,19 +620,23 @@ its title runs the callback. A direct command is a leaf and therefore rejects
   `javafx.scene.image.Image` whenever the state changes; empty/null hides it).
   `ImageProps`: `size(double)` (shortcut for width+height), `width/height(double)`,
   `width/height(ReadableState<String>)` for dimensions edited as text, and
-  `preserveRatio(boolean)` (default `true`). Reactive dimensions update the
-  existing `ImageView`; invalid or negative text keeps the last valid size.
+  `preserveRatio(boolean)` or `preserveRatio(ReadableState<Boolean>)` (default
+  `true`). Reactive dimensions and ratio update the existing `ImageView`; invalid
+  or negative dimension text keeps the last valid size.
 
   ```java
   State<String> source = State.of("/images/logo.png");
   State<String> imageWidth = State.of("120");
   State<String> imageHeight = State.of("80");
+  State<Boolean> preserveRatio = State.of(true);
 
   var logo = new Image(source, new ImageProps()
           .width(imageWidth)
-          .height(imageHeight));
+          .height(imageHeight)
+          .preserveRatio(preserveRatio));
 
   imageWidth.set("240"); // the existing image becomes 240 logical pixels wide
+  preserveRatio.set(false); // width and height may now stretch independently
   ```
 - **`Icon`** — loads an image from a classpath resource at a fixed size, exposed as
   an `IconInterface` for `Button.icon(...)`/`DatePicker.icon(...)`.

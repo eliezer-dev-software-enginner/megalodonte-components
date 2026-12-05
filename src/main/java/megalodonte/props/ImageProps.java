@@ -12,6 +12,7 @@ public class ImageProps extends Props implements megalodonte.contracts.ImageProp
     private ReadableState<String> widthState;
     private ReadableState<String> heightState;
     private Boolean preserveRatio = true;
+    private ReadableState<Boolean> preserveRatioState;
 
     /**
      * Define a mesma largura e altura estáticas para a imagem.
@@ -83,13 +84,26 @@ public class ImageProps extends Props implements megalodonte.contracts.ImageProp
      */
     public ImageProps preserveRatio(boolean preserve){
         this.preserveRatio = preserve;
+        this.preserveRatioState = null;
         return this;
     }
 
     /**
-     * Registra os estados de largura e altura no nó visual da imagem.
-     * Valores nulos, vazios, não numéricos ou negativos são ignorados para manter
-     * o último tamanho válido.
+     * Vincula a preservação da proporção a um estado booleano. O valor atual
+     * é aplicado na montagem e alterações posteriores atualizam o mesmo nó visual.
+     *
+     * @param preserveRatioState estado que informa se a proporção deve ser preservada
+     * @return estas propriedades para permitir encadeamento
+     */
+    public ImageProps preserveRatio(ReadableState<Boolean> preserveRatioState) {
+        this.preserveRatioState = preserveRatioState;
+        return this;
+    }
+
+    /**
+     * Registra os estados de largura, altura e preservação de proporção no nó
+     * visual da imagem. Dimensões nulas, vazias, não numéricas ou negativas e
+     * valores booleanos nulos são ignorados para manter o último valor válido.
      *
      * @param node nó que receberá as atualizações reativas
      */
@@ -100,11 +114,15 @@ public class ImageProps extends Props implements megalodonte.contracts.ImageProp
 
         bind(node, widthState, value -> applyReactiveSize(value, image::setFitWidth));
         bind(node, heightState, value -> applyReactiveSize(value, image::setFitHeight));
+        bind(node, preserveRatioState, value -> {
+            if (value != null) image.setPreserveRatio(value);
+        });
     }
 
     /**
      * Aplica dimensões estáticas e preservação de proporção ao nó da imagem.
-     * Dimensões controladas por estado são deixadas para {@link #bindStates(Node)}.
+     * Propriedades controladas por estado são deixadas para
+     * {@link #bindStates(Node)}, evitando sobrescrever o valor reativo inicial.
      *
      * @param node nó visual do componente
      * @param props propriedades aplicadas
@@ -119,7 +137,7 @@ public class ImageProps extends Props implements megalodonte.contracts.ImageProp
             if (heightState == null && height >= 0) {
                 image.setFitHeight(ScaleProvider.scale(height));
             }
-            image.setPreserveRatio(preserveRatio);
+            if (preserveRatioState == null) image.setPreserveRatio(preserveRatio);
         }
     }
 
