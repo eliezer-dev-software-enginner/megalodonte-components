@@ -26,7 +26,7 @@ Generated applications resolve the tagged JitPack artifact by default:
 
 ```kotlin
 repositories { mavenCentral(); maven { url = uri("https://jitpack.io") } }
-dependencies { implementation("com.github.eliezer-dev-software-enginner:megalodonte-components:0.0.0") }
+dependencies { implementation("com.github.eliezer-dev-software-enginner:megalodonte-components:0.0.1") }
 ```
 
 For local ecosystem development, use JDK 25 and the included Gradle wrapper. The build declares JavaFX 25.0.1 and

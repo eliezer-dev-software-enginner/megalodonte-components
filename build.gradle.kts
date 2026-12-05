@@ -50,7 +50,7 @@ dependencies {
     testImplementation("org.testfx:testfx-junit5:4.0.16-alpha")
     testImplementation("org.junit.jupiter:junit-jupiter-api:5.9.2")
 
-    implementation(if (jitpackBuild) "com.github.eliezer-dev-software-enginner:megalodonte-base:0.0.0"
+    implementation(if (jitpackBuild) "com.github.eliezer-dev-software-enginner:megalodonte-base:0.0.2"
         else "megalodonte:megalodonte-base-desktop:1.0.0-beta")
 }
 
