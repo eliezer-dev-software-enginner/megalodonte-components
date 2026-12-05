@@ -1,0 +1,25 @@
+/*
+ * Slider styling. The -megalodonte-slider-* tokens are injected from the active
+ * Megalodonte theme by Slider.applyTheme, so the control follows the palette
+ * instead of Modena's -fx-accent (which the JavaFX slider skin ignores).
+ */
+.slider .track {
+    -fx-background-color: -megalodonte-slider-track;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+    -fx-padding: 3px;
+}
+
+.slider .thumb {
+    -fx-background-color: -megalodonte-slider-thumb;
+    -fx-background-insets: 0;
+    -fx-background-radius: 999px;
+    -fx-padding: 7px;
+    -fx-effect: dropshadow(two-pass-box, rgba(0, 0, 0, 0.18), 4, 0, 0, 1);
+}
+
+.slider:focused .thumb {
+    -fx-background-color: -megalodonte-slider-thumb, -megalodonte-slider-focus;
+    -fx-background-insets: 0, -3;
+    -fx-background-radius: 999px, 999px;
+}
