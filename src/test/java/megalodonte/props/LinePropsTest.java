@@ -16,10 +16,12 @@ class LinePropsTest {
         State<Boolean> fillWidth = State.of(false);
         State<Double> width = State.of(180.0);
         State<Double> height = State.of(1.0);
+        State<String> color = State.of("#112233");
         var line = new HorizontalLine(new LineProps()
                 .fillWidth(fillWidth)
                 .width(width)
-                .height(height));
+                .height(height)
+                .color(color));
         var region = (Region) line.getJavaFxNode();
 
         assertEquals(ScaleProvider.scale(180), region.getPrefWidth());
@@ -33,8 +35,10 @@ class LinePropsTest {
 
         fillWidth.set(true);
         assertEquals(Double.MAX_VALUE, region.getMaxWidth());
+        assertEquals(ScaleProvider.scale(240), region.getPrefWidth());
 
         width.set(320.0);
+        assertEquals(ScaleProvider.scale(320), region.getPrefWidth());
         fillWidth.set(false);
         assertEquals(ScaleProvider.scale(320), region.getPrefWidth());
         assertEquals(ScaleProvider.scale(320), region.getMaxWidth());

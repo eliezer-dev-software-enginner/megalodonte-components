@@ -13,9 +13,11 @@ public class LineProps extends Props {
     private double width = 100;
     private double height = 1;
     private boolean fillWidth;
+    private String color;
     private ReadableState<? extends Number> widthState;
     private ReadableState<? extends Number> heightState;
     private ReadableState<Boolean> fillWidthState;
+    private ReadableState<String> colorState;
 
     /**
      * Define uma largura fixa em pixels lógicos.
@@ -90,8 +92,31 @@ public class LineProps extends Props {
     }
 
     /**
-     * Registra os estados reativos no nó visual e aplica imediatamente seus
-     * valores atuais.
+     * Define uma cor estática no formato aceito pelo JavaFX, como {@code #1F2937}.
+     *
+     * @param color cor da linha ou {@code null} para usar a borda do tema
+     * @return estas propriedades para permitir encadeamento
+     */
+    public LineProps color(String color) {
+        this.color = color;
+        this.colorState = null;
+        return this;
+    }
+
+    /**
+     * Vincula a cor da linha a um estado textual.
+     *
+     * @param colorState estado que fornece a cor atual
+     * @return estas propriedades para permitir encadeamento
+     */
+    public LineProps color(ReadableState<String> colorState) {
+        this.colorState = colorState;
+        return this;
+    }
+
+    /**
+     * Registra os estados reativos de dimensão, preenchimento e cor no nó visual
+     * e aplica imediatamente seus valores atuais.
      *
      * @param node região visual que representa a linha
      */
@@ -113,6 +138,11 @@ public class LineProps extends Props {
             fillWidth = value;
             applyWidth(region);
         });
+        bind(node, colorState, value -> {
+            if (value == null || value.isBlank()) return;
+            color = value;
+            updateBackgroundColor(region, color);
+        });
     }
 
     /**
@@ -126,7 +156,7 @@ public class LineProps extends Props {
     @Override
     protected void applyTheme(Node node, Props props, ThemeInterface theme) {
         if (!(node instanceof Region region)) return;
-        updateBackgroundColor(region, theme.colors().border());
+        updateBackgroundColor(region, color == null || color.isBlank() ? theme.colors().border() : color);
         applyWidth(region);
         applyHeight(region);
     }
@@ -140,7 +170,9 @@ public class LineProps extends Props {
     private void applyWidth(Region region) {
         if (fillWidth) {
             region.setMinWidth(0);
-            region.setPrefWidth(Region.USE_COMPUTED_SIZE);
+            // A largura preferida também atende pais como Pane, que não esticam
+            // automaticamente seus filhos; layouts responsivos ainda podem expandir até MAX_VALUE.
+            region.setPrefWidth(ScaleProvider.scale(width));
             region.setMaxWidth(Double.MAX_VALUE);
             return;
         }
