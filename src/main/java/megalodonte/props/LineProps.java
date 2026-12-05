@@ -7,6 +7,7 @@ import megalodonte.base.state.ReadableState;
 import megalodonte.base.theme.ThemeInterface;
 
 import static megalodonte.styles.util.StyleUtils.updateBackgroundColor;
+import static megalodonte.styles.util.StyleUtils.applyStyleProperty;
 
 /** Configura dimensões estáticas ou reativas de uma linha horizontal. */
 public class LineProps extends Props {
@@ -190,9 +191,14 @@ public class LineProps extends Props {
      */
     private void applyHeight(Region region) {
         double scaled = ScaleProvider.scale(height);
-        region.setMinHeight(scaled);
-        region.setPrefHeight(scaled);
-        region.setMaxHeight(scaled);
+        // A linha continua visualmente fina, mas recebe 8 px de alvo de mouse.
+        // Exemplo: espessura de 1 px fica centralizada em uma faixa interativa de 8 px.
+        double interactiveHeight = Math.max(scaled, ScaleProvider.scale(8));
+        double inset = (interactiveHeight - scaled) / 2;
+        region.setMinHeight(interactiveHeight);
+        region.setPrefHeight(interactiveHeight);
+        region.setMaxHeight(interactiveHeight);
+        applyStyleProperty(region, inset + "px 0px", "-fx-background-insets");
     }
 
     /**

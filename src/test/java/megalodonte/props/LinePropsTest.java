@@ -26,7 +26,7 @@ class LinePropsTest {
         var region = (Region) line.getJavaFxNode();
 
         assertEquals(ScaleProvider.scale(180), region.getPrefWidth());
-        assertEquals(ScaleProvider.scale(1), region.getPrefHeight());
+        assertEquals(ScaleProvider.scale(8), region.getPrefHeight());
         assertTrue(region.getStyle().contains("#112233"));
 
         width.set(240.0);
@@ -34,7 +34,7 @@ class LinePropsTest {
         color.set("#445566");
 
         assertEquals(ScaleProvider.scale(240), region.getPrefWidth());
-        assertEquals(ScaleProvider.scale(2), region.getPrefHeight());
+        assertEquals(ScaleProvider.scale(8), region.getPrefHeight());
         assertTrue(region.getStyle().contains("#445566"));
 
         fillWidth.set(true);
