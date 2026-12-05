@@ -3,43 +3,141 @@ package megalodonte.props;
 import javafx.scene.Node;
 import javafx.scene.image.ImageView;
 import megalodonte.base.scale.ScaleProvider;
+import megalodonte.base.state.ReadableState;
 import megalodonte.base.theme.ThemeInterface;
 
 public class ImageProps extends Props implements megalodonte.contracts.ImagePropsContract<ImageProps> {
     private double width = 100;
     private double height = 100;
+    private ReadableState<String> widthState;
+    private ReadableState<String> heightState;
     private Boolean preserveRatio = true;
 
+    /**
+     * Define a mesma largura e altura estáticas para a imagem.
+     *
+     * @param size tamanho em pixels lógicos
+     * @return estas propriedades para permitir encadeamento
+     */
     public ImageProps size(double size){
         this.width(size);
         this.height(size);
         return this;
     }
 
+    /**
+     * Define a largura estática da imagem.
+     *
+     * @param width largura em pixels lógicos
+     * @return estas propriedades para permitir encadeamento
+     */
     public ImageProps width(double width){
         this.width = width;
-        return this;
-    }
-    public ImageProps height(double height){
-        this.height = height;
+        this.widthState = null;
         return this;
     }
 
+    /**
+     * Vincula a largura da imagem a um estado textual, útil para valores vindos de
+     * inputs. Por exemplo, o valor {@code "120"} aplica uma largura de 120 pixels
+     * lógicos e atualizações posteriores redimensionam a mesma imagem.
+     *
+     * @param widthState estado textual que fornece a largura
+     * @return estas propriedades para permitir encadeamento
+     */
+    public ImageProps width(ReadableState<String> widthState) {
+        this.widthState = widthState;
+        return this;
+    }
+
+    /**
+     * Define a altura estática da imagem.
+     *
+     * @param height altura em pixels lógicos
+     * @return estas propriedades para permitir encadeamento
+     */
+    public ImageProps height(double height){
+        this.height = height;
+        this.heightState = null;
+        return this;
+    }
+
+    /**
+     * Vincula a altura da imagem a um estado textual, útil para valores vindos de
+     * inputs. Por exemplo, o valor {@code "80"} aplica uma altura de 80 pixels
+     * lógicos e atualizações posteriores redimensionam a mesma imagem.
+     *
+     * @param heightState estado textual que fornece a altura
+     * @return estas propriedades para permitir encadeamento
+     */
+    public ImageProps height(ReadableState<String> heightState) {
+        this.heightState = heightState;
+        return this;
+    }
+
+    /**
+     * Define se a imagem preserva sua proporção ao ser redimensionada.
+     *
+     * @param preserve {@code true} para preservar a proporção original
+     * @return estas propriedades para permitir encadeamento
+     */
     public ImageProps preserveRatio(boolean preserve){
         this.preserveRatio = preserve;
         return this;
     }
 
+    /**
+     * Registra os estados de largura e altura no nó visual da imagem.
+     * Valores nulos, vazios, não numéricos ou negativos são ignorados para manter
+     * o último tamanho válido.
+     *
+     * @param node nó que receberá as atualizações reativas
+     */
+    @Override
+    protected void bindStates(Node node) {
+        super.bindStates(node);
+        if (!(node instanceof ImageView image)) return;
+
+        bind(node, widthState, value -> applyReactiveSize(value, image::setFitWidth));
+        bind(node, heightState, value -> applyReactiveSize(value, image::setFitHeight));
+    }
+
+    /**
+     * Aplica dimensões estáticas e preservação de proporção ao nó da imagem.
+     * Dimensões controladas por estado são deixadas para {@link #bindStates(Node)}.
+     *
+     * @param node nó visual do componente
+     * @param props propriedades aplicadas
+     * @param theme tema atual
+     */
     @Override
     protected void applyTheme(Node node, Props props, ThemeInterface theme) {
         if (node instanceof ImageView image) {
-            if (width >= 0) {
+            if (widthState == null && width >= 0) {
                 image.setFitWidth(ScaleProvider.scale(width));
             }
-            if (height >= 0) {
+            if (heightState == null && height >= 0) {
                 image.setFitHeight(ScaleProvider.scale(height));
             }
             image.setPreserveRatio(preserveRatio);
+        }
+    }
+
+    /**
+     * Converte uma dimensão textual válida, aplica a escala da interface e a envia
+     * ao setter correspondente. Por exemplo, {@code "120"} vira 120 pixels lógicos
+     * antes da escala configurada pelo aplicativo.
+     *
+     * @param value dimensão textual recebida do estado
+     * @param setter setter de largura ou altura do {@link ImageView}
+     */
+    private void applyReactiveSize(String value, java.util.function.DoubleConsumer setter) {
+        if (value == null || value.isBlank()) return;
+        try {
+            double size = Double.parseDouble(value.trim());
+            if (Double.isFinite(size) && size >= 0) setter.accept(ScaleProvider.scale(size));
+        } catch (NumberFormatException ignored) {
+            // Um input temporariamente inválido não deve apagar o último tamanho válido.
         }
     }
 }

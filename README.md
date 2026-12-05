@@ -619,7 +619,21 @@ its title runs the callback. A direct command is a leaf and therefore rejects
   `Image(ReadableState<String> path)` for a reactive source (swaps the underlying
   `javafx.scene.image.Image` whenever the state changes; empty/null hides it).
   `ImageProps`: `size(double)` (shortcut for width+height), `width/height(double)`,
-  `preserveRatio(boolean)` (default `true`).
+  `width/height(ReadableState<String>)` for dimensions edited as text, and
+  `preserveRatio(boolean)` (default `true`). Reactive dimensions update the
+  existing `ImageView`; invalid or negative text keeps the last valid size.
+
+  ```java
+  State<String> source = State.of("/images/logo.png");
+  State<String> imageWidth = State.of("120");
+  State<String> imageHeight = State.of("80");
+
+  var logo = new Image(source, new ImageProps()
+          .width(imageWidth)
+          .height(imageHeight));
+
+  imageWidth.set("240"); // the existing image becomes 240 logical pixels wide
+  ```
 - **`Icon`** — loads an image from a classpath resource at a fixed size, exposed as
   an `IconInterface` for `Button.icon(...)`/`DatePicker.icon(...)`.
 - **`ProgressBar`** — wraps `javafx.scene.control.ProgressBar`, bound one-way to a
