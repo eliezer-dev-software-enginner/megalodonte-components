@@ -1,0 +1,42 @@
+package megalodonte.props;
+
+import javafx.scene.layout.Region;
+import megalodonte.base.scale.ScaleProvider;
+import megalodonte.base.state.State;
+import megalodonte.components.HorizontalLine;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class LinePropsTest {
+
+    /** Confirma que largura, espessura e preenchimento acompanham seus estados. */
+    @Test
+    void reactivePropertiesUpdateTheExistingLine() {
+        State<Boolean> fillWidth = State.of(false);
+        State<Double> width = State.of(180.0);
+        State<Double> height = State.of(1.0);
+        var line = new HorizontalLine(new LineProps()
+                .fillWidth(fillWidth)
+                .width(width)
+                .height(height));
+        var region = (Region) line.getJavaFxNode();
+
+        assertEquals(ScaleProvider.scale(180), region.getPrefWidth());
+        assertEquals(ScaleProvider.scale(1), region.getPrefHeight());
+
+        width.set(240.0);
+        height.set(2.0);
+
+        assertEquals(ScaleProvider.scale(240), region.getPrefWidth());
+        assertEquals(ScaleProvider.scale(2), region.getPrefHeight());
+
+        fillWidth.set(true);
+        assertEquals(Double.MAX_VALUE, region.getMaxWidth());
+
+        width.set(320.0);
+        fillWidth.set(false);
+        assertEquals(ScaleProvider.scale(320), region.getPrefWidth());
+        assertEquals(ScaleProvider.scale(320), region.getMaxWidth());
+    }
+}

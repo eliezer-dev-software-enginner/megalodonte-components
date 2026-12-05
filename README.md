@@ -185,7 +185,21 @@ specifically need `TilePane`'s equal-size-cell layout.
   constructor + `.fill()` makes it expand to absorb all remaining space in a
   `Column`/`Row` (`Priority.ALWAYS`) instead. Both also accept a
   `ReadableState<Integer>` for a reactive size.
-- `LineHorizontal` — thin wrapper around `javafx.scene.control.Separator`.
+- `LineHorizontal` — legacy thin wrapper around `javafx.scene.control.Separator`.
+- `HorizontalLine` — themed horizontal divider configured with `LineProps`.
+  `width`, `height`, and `fillWidth` accept static values or `ReadableState`, so
+  an existing line follows editor state without rebuilding the component.
+
+  ```java
+  State<Boolean> fillLineWidth = State.of(false);
+  State<Double> lineWidth = State.of(180.0);
+  State<Double> lineHeight = State.of(1.0);
+
+  var line = new HorizontalLine(new LineProps()
+          .fillWidth(fillLineWidth)
+          .width(lineWidth)
+          .height(lineHeight));
+  ```
 - `TextFlow` — thin wrapper around `javafx.scene.text.TextFlow`, single child.
 
 ## Text
