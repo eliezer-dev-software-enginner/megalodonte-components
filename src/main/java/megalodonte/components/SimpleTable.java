@@ -40,6 +40,7 @@ public class SimpleTable<T> extends Component  {
     private final java.util.Map<String, javafx.scene.image.Image> imageCache = new java.util.HashMap<>();
     private final List<AutoSizedColumn<T>> autoSizedColumns = new java.util.ArrayList<>();
     private final List<ExportableColumn<T>> exportableColumns = new java.util.ArrayList<>();
+    private final List<ColumnDefinition<T>> columnDefinitions = new java.util.ArrayList<>();
     private static final double HEADER_PADDING_AND_SORT_ICON = 40;
     private static final double CELL_HORIZONTAL_PADDING = 16;
     private static final double TABLE_CHROME_WIDTH = 2;
@@ -318,6 +319,31 @@ public class SimpleTable<T> extends Component  {
     }
 
     /**
+     * Metadados de uma coluna criada pelo builder.
+     *
+     * <p>{@code valueExtractor} é a fonte da prévia visual da célula. O
+     * {@code identification} é opcional e fica disponível para consumidores que
+     * projetam a tabela em uma definição JSONC; a tabela nativa não depende dele
+     * para renderizar o valor.</p>
+     *
+     * @param title título visível da coluna
+     * @param identification identificação opcional para o consumidor
+     * @param valueExtractor função que produz o valor exibido na prévia
+     */
+    public record ColumnDefinition<T>(String title, String identification,
+                                      Function<T, Object> valueExtractor) {
+    }
+
+    /**
+     * Retorna uma fotografia imutável das colunas declaradas pelo builder.
+     *
+     * @return colunas na mesma ordem em que foram adicionadas
+     */
+    public List<ColumnDefinition<T>> columnDefinitions() {
+        return List.copyOf(columnDefinitions);
+    }
+
+    /**
      * Snapshot independente de JavaFX com todas as linhas atualmente filtradas.
      * A paginação e a coluna de seleção não alteram a saída.
      */
@@ -580,7 +606,7 @@ public class SimpleTable<T> extends Component  {
          * @return ColumnsBuilder para method chaining
          */
         public ColumnsBuilder column(String title, Function<T, Object> valueExtractor) {
-            return column(title, valueExtractor, null);
+            return column(title, null, valueExtractor, null);
         }
         
         /**
@@ -591,6 +617,34 @@ public class SimpleTable<T> extends Component  {
          * @return ColumnsBuilder para method chaining
          */
         public ColumnsBuilder column(String title, Function<T, Object> valueExtractor, Double width) {
+            return column(title, null, valueExtractor, width);
+        }
+
+        /**
+         * Adiciona uma coluna com identificação para um consumidor JSONC.
+         * O extrator continua sendo a fonte do valor exibido na prévia da tabela.
+         *
+         * @param title título visível da coluna
+         * @param identification identificação opcional interpolada pelo consumidor
+         * @param valueExtractor função que produz o valor da célula
+         * @return ColumnsBuilder para method chaining
+         */
+        public ColumnsBuilder column(String title, String identification,
+                                     Function<T, Object> valueExtractor) {
+            return column(title, identification, valueExtractor, null);
+        }
+
+        /**
+         * Adiciona uma coluna identificada e com largura preferencial.
+         *
+         * @param title título visível da coluna
+         * @param identification identificação opcional interpolada pelo consumidor
+         * @param valueExtractor função que produz o valor da célula
+         * @param width largura preferencial; nulo habilita o ajuste automático
+         * @return ColumnsBuilder para method chaining
+         */
+        public ColumnsBuilder column(String title, String identification,
+                                     Function<T, Object> valueExtractor, Double width) {
             TableColumn<T, String> col = new TableColumn<>(title);
             col.setCellValueFactory(data -> {
                 T item = data.getValue();
@@ -614,6 +668,7 @@ public class SimpleTable<T> extends Component  {
 
             tableView.getColumns().add(col);
             exportableColumns.add(new ExportableColumn<>(title, valueExtractor));
+            columnDefinitions.add(new ColumnDefinition<>(title, identification, valueExtractor));
             if (width == null) adjustAutoSizedColumns();
             return this;
         }

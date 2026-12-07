@@ -91,6 +91,26 @@ class SimpleTableTest extends ApplicationTest {
             assertEquals(6, table.getTableView().getColumns().size());
         });
     }
+
+    @Test
+    void columnsKeepPreviewExtractorAndOptionalIdentification() {
+        interact(() -> {
+            table.fromData(testData)
+                    .header().columns()
+                    .column("Código", "supplier.id", item -> item.id)
+                    .column("Nome", "supplier.name", item -> item.nome)
+                    .column("Email", item -> item.email)
+                    .build();
+
+            var definitions = table.columnDefinitions();
+            assertEquals(3, definitions.size());
+            assertEquals("supplier.id", definitions.get(0).identification());
+            assertEquals("supplier.name", definitions.get(1).identification());
+            assertNull(definitions.get(2).identification());
+            assertEquals(1L, definitions.get(0).valueExtractor().apply(testData.get().get(0)));
+            assertEquals("Empresa A", definitions.get(1).valueExtractor().apply(testData.get().get(0)));
+        });
+    }
     
     @Test
     void testItemSelection() {
