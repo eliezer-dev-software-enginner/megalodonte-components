@@ -31,6 +31,9 @@ public final class PdfTablePreview extends Component {
     public void show(List<Column> columns, double pageWidth, double scale) {
         double width = pageWidth * scale;
         double rowHeight = 22 * scale;
+        // A canvas buffer is recreated on resize; this also discards any retained
+        // drawing state from a previous preview update before the table is moved.
+        canvas.setWidth(0);
         canvas.setWidth(width);
         canvas.setHeight(rowHeight * 2);
         var graphics = canvas.getGraphicsContext2D();
@@ -58,10 +61,6 @@ public final class PdfTablePreview extends Component {
     /** Places a clipped cell label at the PDF table's padding and baseline. */
     private static void drawText(javafx.scene.canvas.GraphicsContext graphics, String text, String align,
                                  double x, double y, double width, double height, double scale, boolean header) {
-        graphics.save();
-        graphics.beginPath();
-        graphics.rect(x + 4 * scale, y, Math.max(0, width - 8 * scale), height);
-        graphics.clip();
         graphics.setFill(Color.BLACK);
         graphics.setFont(Font.font("DejaVu Sans", header ? FontWeight.BOLD : FontWeight.NORMAL, 9 * scale));
         graphics.setTextAlign(switch (align == null ? "LEFT" : align.toUpperCase()) {
@@ -74,7 +73,7 @@ public final class PdfTablePreview extends Component {
             case "RIGHT" -> x + width - 4 * scale;
             default -> x + 4 * scale;
         };
-        graphics.fillText(text == null ? "" : text, textX, y + (height + 9 * scale) / 2);
-        graphics.restore();
+        graphics.fillText(text == null ? "" : text, textX, y + (height + 9 * scale) / 2,
+                Math.max(0, width - 8 * scale));
     }
 }
