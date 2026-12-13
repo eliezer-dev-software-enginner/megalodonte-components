@@ -533,6 +533,26 @@ border on a themed color) and re-adds focus feedback using
 factories (`pt-BR`, `dd/MM/yyyy`, non-editable) — build the equivalent `DatePickerProps`
 directly instead.
 
+## PDF table preview: `PdfTablePreview`
+
+For a document editor, `PdfTablePreview` draws a sample PDF table on a canvas.
+Pass the table width in PDF points and the editor's canvas scale; columns can
+opt into wrapping, which grows the sample row instead of clipping its text:
+
+```java
+import java.util.List;
+import megalodonte.components.PdfTablePreview;
+
+var preview = new PdfTablePreview();
+preview.show(
+    List.of(new PdfTablePreview.Column("DESCRIPTION", "A long item description", 4.8, "LEFT", true)),
+    545, 0.8, PdfTablePreview.Style.defaults());
+```
+
+The overload accepting `PdfTablePreview.Style` controls the font sizes, minimum
+row height, padding, and table colors. The three-argument `show` method keeps
+the default appearance.
+
 ## Data table: `SimpleTable<T>`
 
 Themed `TableView<T>` with a fluent column builder, reactive data binding, zebra
