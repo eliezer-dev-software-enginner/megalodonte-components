@@ -1,79 +1,163 @@
 package megalodonte.components;
 
 import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextAlignment;
 import megalodonte.base.components.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/** Fixed document table preview, drawn in the same proportions as a PDF table. */
+/** Draws a sample PDF table at the editor's page scale. */
 public final class PdfTablePreview extends Component {
-    /** A column's visible sample and relative width. */
-    public record Column(String header, String value, double weight, String align) { }
+    /** A column's visible sample, relative width, and wrapping behavior. */
+    public record Column(String header, String value, double weight, String align, boolean wrap) {
+        public Column(String header, String value, double weight, String align) {
+            this(header, value, weight, align, false);
+        }
+    }
+
+    /** Table appearance expressed in PDF points and colors. */
+    public record Style(double rowHeight, double cellPadding, double fontSize, double headerFontSize,
+                        String headerBackgroundColor, String headerTextColor, String textColor,
+                        String borderColor, double borderWidth) {
+        public static Style defaults() {
+            return new Style(22, 4, 9, 9, "#EEEEEE", "#000000", "#000000", "#000000", .5);
+        }
+    }
 
     private final Canvas canvas;
 
-    /** Creates a fixed-width preview at the editor's page scale. */
+    /** Creates the canvas used by the document editor. */
     public PdfTablePreview() {
         super(new Canvas());
         canvas = (Canvas) node;
     }
 
+    /** Draws a table with the default PDF appearance. */
+    public void show(List<Column> columns, double pageWidth, double scale) {
+        show(columns, pageWidth, scale, Style.defaults());
+    }
+
     /**
-     * Redraws a header and one example row using PDF points projected to pixels.
+     * Draws a header and one example row, growing the row for wrapped content.
      *
      * @param columns visible columns in document order
-     * @param pageWidth available PDF page width in points
+     * @param pageWidth table width in PDF points
      * @param scale canvas pixels per PDF point
+     * @param style font sizes, padding, row height, and colors
      */
-    public void show(List<Column> columns, double pageWidth, double scale) {
-        double width = pageWidth * scale;
-        double rowHeight = 22 * scale;
-        // A canvas buffer is recreated on resize; this also discards any retained
-        // drawing state from a previous preview update before the table is moved.
-        canvas.setWidth(0);
+    public void show(List<Column> columns, double pageWidth, double scale, Style style) {
+        double width = Math.max(1, pageWidth * scale);
+        double headerHeight = Math.max(1, style.rowHeight() * scale);
+        double padding = Math.max(0, style.cellPadding() * scale);
+        double bodySize = Math.max(1, style.fontSize() * scale);
+        double headerSize = Math.max(1, style.headerFontSize() * scale);
+        Font bodyFont = Font.font("DejaVu Sans", bodySize);
+        Font headerFont = Font.font("DejaVu Sans", FontWeight.BOLD, headerSize);
+        double[] cellWidths = widths(columns, width);
+        List<List<String>> bodyLines = new ArrayList<>();
+        double bodyHeight = headerHeight;
+        for (int index = 0; index < columns.size(); index++) {
+            Column column = columns.get(index);
+            List<String> lines = column.wrap()
+                    ? wrap(column.value(), bodyFont, Math.max(1, cellWidths[index] - padding * 2))
+                    : List.of(column.value() == null ? "" : column.value());
+            bodyLines.add(lines);
+            bodyHeight = Math.max(bodyHeight, lines.size() * (bodySize + 3 * scale) + padding * 2);
+        }
         canvas.setWidth(width);
-        canvas.setHeight(rowHeight * 2);
-        var graphics = canvas.getGraphicsContext2D();
-        graphics.clearRect(0, 0, width, rowHeight * 2);
-        if (columns.isEmpty()) return;
-        graphics.setFill(Color.web("#eeeeee"));
-        graphics.fillRect(0, 0, width, rowHeight);
-        double totalWeight = columns.stream().mapToDouble(column -> Math.max(0, column.weight())).sum();
-        if (totalWeight <= 0) totalWeight = columns.size();
+        canvas.setHeight(headerHeight + bodyHeight);
+        GraphicsContext graphics = canvas.getGraphicsContext2D();
+        graphics.clearRect(0, 0, width, headerHeight + bodyHeight);
+        graphics.setFill(color(style.headerBackgroundColor(), Color.web("#EEEEEE")));
+        graphics.fillRect(0, 0, width, headerHeight);
+        graphics.setStroke(color(style.borderColor(), Color.BLACK));
+        graphics.setLineWidth(Math.max(.3, style.borderWidth() * scale));
         double left = 0;
         for (int index = 0; index < columns.size(); index++) {
             Column column = columns.get(index);
-            double cellWidth = index == columns.size() - 1 ? width - left
-                    : width * (Math.max(0, column.weight()) / totalWeight);
-            graphics.setStroke(Color.BLACK);
-            graphics.setLineWidth(Math.max(0.5, 0.5 * scale));
-            graphics.strokeRect(left, 0, cellWidth, rowHeight);
-            graphics.strokeRect(left, rowHeight, cellWidth, rowHeight);
-            drawText(graphics, column.header(), column.align(), left, 0, cellWidth, rowHeight, scale, true);
-            drawText(graphics, column.value(), column.align(), left, rowHeight, cellWidth, rowHeight, scale, false);
+            double cellWidth = cellWidths[index];
+            graphics.strokeRect(left, 0, cellWidth, headerHeight);
+            graphics.strokeRect(left, headerHeight, cellWidth, bodyHeight);
+            drawLines(graphics, List.of(column.header() == null ? "" : column.header()),
+                    column.align(), left, 0, cellWidth, headerHeight, padding, headerFont,
+                    headerSize + 3 * scale, color(style.headerTextColor(), Color.BLACK));
+            drawLines(graphics, bodyLines.get(index), column.align(), left, headerHeight,
+                    cellWidth, bodyHeight, padding, bodyFont, bodySize + 3 * scale,
+                    color(style.textColor(), Color.BLACK));
             left += cellWidth;
         }
     }
 
-    /** Places a clipped cell label at the PDF table's padding and baseline. */
-    private static void drawText(javafx.scene.canvas.GraphicsContext graphics, String text, String align,
-                                 double x, double y, double width, double height, double scale, boolean header) {
-        graphics.setFill(Color.BLACK);
-        graphics.setFont(Font.font("DejaVu Sans", header ? FontWeight.BOLD : FontWeight.NORMAL, 9 * scale));
-        graphics.setTextAlign(switch (align == null ? "LEFT" : align.toUpperCase()) {
-            case "CENTER" -> javafx.scene.text.TextAlignment.CENTER;
-            case "RIGHT" -> javafx.scene.text.TextAlignment.RIGHT;
-            default -> javafx.scene.text.TextAlignment.LEFT;
+    /** Allocates the complete width according to column weights. */
+    private static double[] widths(List<Column> columns, double width) {
+        double[] result = new double[columns.size()];
+        double total = columns.stream().mapToDouble(column -> Math.max(.01, column.weight())).sum();
+        double used = 0;
+        for (int index = 0; index < columns.size(); index++) {
+            result[index] = index == columns.size() - 1 ? width - used
+                    : width * Math.max(.01, columns.get(index).weight()) / total;
+            used += result[index];
+        }
+        return result;
+    }
+
+    /** Breaks text at words and splits a long word when no word boundary fits. */
+    private static List<String> wrap(String value, Font font, double available) {
+        String remaining = value == null ? "" : value.trim().replaceAll("\\s+", " ");
+        if (remaining.isEmpty()) return List.of("");
+        List<String> result = new ArrayList<>();
+        while (!remaining.isEmpty()) {
+            int cut = remaining.length();
+            while (cut > 1 && textWidth(remaining.substring(0, cut), font) > available) {
+                int space = remaining.lastIndexOf(' ', cut - 1);
+                cut = space > 0 ? space : cut - 1;
+            }
+            result.add(remaining.substring(0, cut).trim());
+            remaining = remaining.substring(cut).trim();
+        }
+        return result;
+    }
+
+    /** Measures a candidate line with the font used on the canvas. */
+    private static double textWidth(String value, Font font) {
+        Text measure = new Text(value);
+        measure.setFont(font);
+        return measure.getLayoutBounds().getWidth();
+    }
+
+    /** Paints each line inside a cell using the chosen alignment. */
+    private static void drawLines(GraphicsContext graphics, List<String> lines, String align,
+                                  double x, double y, double width, double height, double padding,
+                                  Font font, double lineHeight, Color color) {
+        String alignment = align == null ? "LEFT" : align.toUpperCase();
+        graphics.setTextAlign(switch (alignment) {
+            case "CENTER" -> TextAlignment.CENTER;
+            case "RIGHT" -> TextAlignment.RIGHT;
+            default -> TextAlignment.LEFT;
         });
-        double textX = switch (align == null ? "LEFT" : align.toUpperCase()) {
+        double textX = switch (alignment) {
             case "CENTER" -> x + width / 2;
-            case "RIGHT" -> x + width - 4 * scale;
-            default -> x + 4 * scale;
+            case "RIGHT" -> x + width - padding;
+            default -> x + padding;
         };
-        graphics.fillText(text == null ? "" : text, textX, y + (height + 9 * scale) / 2,
-                Math.max(0, width - 8 * scale));
+        graphics.setFill(color);
+        graphics.setFont(font);
+        double baseline = y + (height - lines.size() * lineHeight) / 2 + font.getSize();
+        for (int index = 0; index < lines.size(); index++) {
+            graphics.fillText(lines.get(index), textX, baseline + index * lineHeight,
+                    Math.max(1, width - padding * 2));
+        }
+    }
+
+    /** Keeps partially edited color fields from interrupting the canvas preview. */
+    private static Color color(String value, Color fallback) {
+        try { return Color.web(value); }
+        catch (RuntimeException ignored) { return fallback; }
     }
 }
