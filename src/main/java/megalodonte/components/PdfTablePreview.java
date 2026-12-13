@@ -52,6 +52,12 @@ public final class PdfTablePreview extends Component {
      * @param style font sizes, padding, row height, and colors
      */
     public void show(List<Column> columns, double pageWidth, double scale, Style style) {
+        showRows(columns, List.of(columns.stream().map(Column::value).toList()), pageWidth, scale, style);
+    }
+
+    /** Draws every supplied data row beneath the header in the document canvas. */
+    public void showRows(List<Column> columns, List<List<String>> rows,
+                         double pageWidth, double scale, Style style) {
         double width = Math.max(1, pageWidth * scale);
         double headerHeight = Math.max(1, style.rowHeight() * scale);
         double padding = Math.max(0, style.cellPadding() * scale);
@@ -60,20 +66,29 @@ public final class PdfTablePreview extends Component {
         Font bodyFont = Font.font("DejaVu Sans", bodySize);
         Font headerFont = Font.font("DejaVu Sans", FontWeight.BOLD, headerSize);
         double[] cellWidths = widths(columns, width);
-        List<List<String>> bodyLines = new ArrayList<>();
-        double bodyHeight = headerHeight;
-        for (int index = 0; index < columns.size(); index++) {
-            Column column = columns.get(index);
-            List<String> lines = column.wrap()
-                    ? wrap(column.value(), bodyFont, Math.max(1, cellWidths[index] - padding * 2))
-                    : List.of(column.value() == null ? "" : column.value());
-            bodyLines.add(lines);
-            bodyHeight = Math.max(bodyHeight, lines.size() * (bodySize + 3 * scale) + padding * 2);
+        List<List<List<String>>> allLines = new ArrayList<>();
+        List<Double> rowHeights = new ArrayList<>();
+        double totalBodyHeight = 0;
+        for (List<String> row : rows) {
+            List<List<String>> bodyLines = new ArrayList<>();
+            double bodyHeight = headerHeight;
+            for (int index = 0; index < columns.size(); index++) {
+                Column column = columns.get(index);
+                String value = index < row.size() ? row.get(index) : "";
+                List<String> lines = column.wrap()
+                        ? wrap(value, bodyFont, Math.max(1, cellWidths[index] - padding * 2))
+                        : List.of(value == null ? "" : value);
+                bodyLines.add(lines);
+                bodyHeight = Math.max(bodyHeight, lines.size() * (bodySize + 3 * scale) + padding * 2);
+            }
+            allLines.add(bodyLines);
+            rowHeights.add(bodyHeight);
+            totalBodyHeight += bodyHeight;
         }
         canvas.setWidth(width);
-        canvas.setHeight(headerHeight + bodyHeight);
+        canvas.setHeight(headerHeight + totalBodyHeight);
         GraphicsContext graphics = canvas.getGraphicsContext2D();
-        graphics.clearRect(0, 0, width, headerHeight + bodyHeight);
+        graphics.clearRect(0, 0, width, headerHeight + totalBodyHeight);
         graphics.setFill(color(style.headerBackgroundColor(), Color.web("#EEEEEE")));
         graphics.fillRect(0, 0, width, headerHeight);
         graphics.setStroke(color(style.borderColor(), Color.BLACK));
@@ -83,13 +98,18 @@ public final class PdfTablePreview extends Component {
             Column column = columns.get(index);
             double cellWidth = cellWidths[index];
             graphics.strokeRect(left, 0, cellWidth, headerHeight);
-            graphics.strokeRect(left, headerHeight, cellWidth, bodyHeight);
             drawLines(graphics, List.of(column.header() == null ? "" : column.header()),
                     column.align(), left, 0, cellWidth, headerHeight, padding, headerFont,
                     headerSize + 3 * scale, color(style.headerTextColor(), Color.BLACK));
-            drawLines(graphics, bodyLines.get(index), column.align(), left, headerHeight,
-                    cellWidth, bodyHeight, padding, bodyFont, bodySize + 3 * scale,
-                    color(style.textColor(), Color.BLACK));
+            double rowTop = headerHeight;
+            for (int rowIndex = 0; rowIndex < rows.size(); rowIndex++) {
+                double rowHeight = rowHeights.get(rowIndex);
+                graphics.strokeRect(left, rowTop, cellWidth, rowHeight);
+                drawLines(graphics, allLines.get(rowIndex).get(index), column.align(), left, rowTop,
+                        cellWidth, rowHeight, padding, bodyFont, bodySize + 3 * scale,
+                        color(style.textColor(), Color.BLACK));
+                rowTop += rowHeight;
+            }
             left += cellWidth;
         }
     }

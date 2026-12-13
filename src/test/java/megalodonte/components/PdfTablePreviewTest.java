@@ -10,6 +10,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PdfTablePreviewTest {
     @Test
+    void suppliedRowsAppearBelowHeaderAndEmptyArrayKeepsHeader() {
+        PdfTablePreview preview = new PdfTablePreview();
+        var columns = List.of(new PdfTablePreview.Column("Produto", "Exemplo", 1, "LEFT"));
+        var style = PdfTablePreview.Style.defaults();
+
+        preview.showRows(columns, List.of(List.of("A"), List.of("B")), 200, .8, style);
+        Canvas canvas = (Canvas) preview.getJavaFxNode();
+        assertEquals(3 * 22 * .8, canvas.getHeight(), .01);
+
+        preview.showRows(columns, List.of(), 200, .8, style);
+        assertEquals(22 * .8, canvas.getHeight(), .01);
+    }
+
+    @Test
     void wrappedDescriptionGrowsRowAndUsesRequestedWidth() {
         PdfTablePreview preview = new PdfTablePreview();
         var columns = List.of(
