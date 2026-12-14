@@ -7,6 +7,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import megalodonte.base.components.Component;
+import megalodonte.base.theme.ThemeManager;
+import megalodonte.styles.util.StyleUtils;
 
 /**
  * Empilha os filhos por cima uns dos outros — o último filho adicionado fica no
@@ -70,6 +72,18 @@ public class Stack extends Component {
     public Stack fillHeight() {
         stackPane.setMaxHeight(Double.MAX_VALUE);
         VBox.setVgrow(stackPane, Priority.ALWAYS);
+        return this;
+    }
+
+    /** Ancora os filhos no canto superior esquerdo quando a cena excede seu tamanho preferido. */
+    public Stack alignTopLeft() {
+        stackPane.setAlignment(Pos.TOP_LEFT);
+        return this;
+    }
+
+    /** Preenche também as áreas da cena que excedem o conteúdo com o fundo do tema. */
+    public Stack themeBackground() {
+        StyleUtils.updateBackgroundColor(stackPane, ThemeManager.theme().colors().background());
         return this;
     }
 

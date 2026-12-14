@@ -305,6 +305,17 @@ width for an individual input.
 new TextAreaInput(inputState, getInputProps(placeholder, height).width(400))
 ```
 
+For a bounded document preview, use `.wrapText().width(widthState).alignment(alignState)`.
+`.typography(sizeState, boldState, colorState)` keeps its text appearance reactive.
+It merges typography with the existing theme style so the input border remains visible.
+`.zeroContentPadding().fitContentHeight(maxHeight)` removes the skin's inner
+padding and sizes the field to its wrapped text, up to the given height.
+`KeyboardShortcuts` attaches a key handler to the containing scene while its
+component tree is mounted.
+For a page that must scroll only downward, call `.verticalOnly()` on `Scroll`.
+Use `.fixedViewportWidth(pageWidth)` when a canvas must retain its width beside
+flexible panels.
+
 ### `JavaCodeEditor`
 
 Use `new JavaCodeEditor(sourceState, 260)` for editable Java source. It binds to
@@ -751,6 +762,22 @@ domain actions. Both expose `select` and `close`.
 `DiagramCanvas` displays nodes and connections. Provide an explicit connection ID with `new DiagramCanvas.Edge(id, from, to, kind)` and subscribe to clicks with `canvas.onEdgeSelect(id -> ...)`. The three-argument constructor remains available for existing callers. The canvas reports the selected ID; applications own condition editing and execution.
 
 Pass `acceptsInput` and `acceptsOutput` as the last two arguments of `DiagramCanvas.Node` to control its connection handles. Dragging an output handle onto an input handle reports `from` and `to` through `canvas.onConnect(connection -> ...)`; the application validates and persists the connection. The five-argument node constructor keeps both handles for compatibility.
+
+`AnchorHandles` adds four edge handles to nodes already laid out in a `Pane`.
+Call `show(targets, selectedId, links)` after layout or selection changes. Dragging
+a selected handle to a page edge or another target reports source and target
+sides through `onConnect`; the application owns validation and persistence.
+Horizontal handles connect to horizontal edges, and vertical handles to vertical
+edges. Existing links are drawn for the selected node.
+Page-edge links and drop targets follow the selected handle's perpendicular
+coordinate, so left/right links are horizontal and top/bottom links are vertical.
+
+`DragSnap.snapToNearest(moving, neighbors, threshold, maxX, maxY)` computes the
+nearest edge or center alignment on each axis in canvas pixels. Its default
+`SNAP_THRESHOLD` is 4 px. The result includes adjusted coordinates and optional
+guide segments spanning both rectangles. `SnapGuides` paints those segments on a
+`Pane` as transient 1 px magenta lines; call `clear()` on drag release. The
+application handles modifier keys such as Alt and persists the resulting position.
 
 ## License
 
