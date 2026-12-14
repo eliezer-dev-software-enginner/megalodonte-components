@@ -769,6 +769,8 @@ a selected handle to a page edge or another target reports source and target
 sides through `onConnect`; the application owns validation and persistence.
 Horizontal handles connect to horizontal edges, and vertical handles to vertical
 edges. Existing links are drawn for the selected node.
+Page-edge links and drop targets follow the selected handle's perpendicular
+coordinate, so left/right links are horizontal and top/bottom links are vertical.
 
 ## License
 

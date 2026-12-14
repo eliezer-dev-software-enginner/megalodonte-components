@@ -53,8 +53,9 @@ public final class AnchorHandles {
                     .findFirst().orElse(null);
             if (target == null && !"page".equals(link.targetId())) continue;
             Point2D from = edge(selected, link.sourceSide());
-            Point2D to = target == null ? pageEdge(link.targetSide()) : edge(target, link.targetSide());
+            Point2D to = target == null ? pageEdge(link.targetSide(), from) : edge(target, link.targetSide());
             Line line = new Line(from.getX(), from.getY(), to.getX(), to.getY());
+            line.setId("anchor-link-" + link.sourceSide().name().toLowerCase());
             line.setStroke(primary());
             line.setOpacity(.55);
             line.setStrokeWidth(1.5);
@@ -79,7 +80,7 @@ public final class AnchorHandles {
             preview.setStrokeWidth(2);
             preview.setMouseTransparent(true);
             add(dragVisuals, preview);
-            for (Candidate candidate : candidates(others, side)) {
+            for (Candidate candidate : candidates(others, side, point)) {
                 Circle target = circle(candidate.point(), false);
                 target.setId("anchor-target-" + candidate.side().name().toLowerCase() + "-" + candidate.id());
                 target.setMouseTransparent(true);
@@ -98,7 +99,7 @@ public final class AnchorHandles {
         handle.setOnMouseReleased(event -> {
             if (dragVisuals.isEmpty()) return;
             Point2D pointer = surface.sceneToLocal(event.getSceneX(), event.getSceneY());
-            Candidate target = pointer.distance(point) < 8 ? null : nearest(candidates(others, side), pointer);
+            Candidate target = pointer.distance(point) < 8 ? null : nearest(candidates(others, side, point), pointer);
             clear(dragVisuals);
             if (target != null) onConnect.accept(new Connection(selected.id(), side, target.id(), target.side()));
             event.consume();
@@ -106,9 +107,9 @@ public final class AnchorHandles {
         add(visuals, handle);
     }
 
-    private List<Candidate> candidates(List<Target> others, Side sourceSide) {
+    private List<Candidate> candidates(List<Target> others, Side sourceSide, Point2D sourcePoint) {
         List<Candidate> candidates = new ArrayList<>();
-        candidates.add(new Candidate("page", sourceSide, pageEdge(sourceSide)));
+        candidates.add(new Candidate("page", sourceSide, pageEdge(sourceSide, sourcePoint)));
         for (Target target : others)
             for (Side side : Side.values())
                 if (side.horizontal() == sourceSide.horizontal())
@@ -136,12 +137,12 @@ public final class AnchorHandles {
         };
     }
 
-    private Point2D pageEdge(Side side) {
+    private Point2D pageEdge(Side side, Point2D alignedWith) {
         return switch (side) {
-            case TOP -> new Point2D(surface.getWidth() / 2, 7);
-            case RIGHT -> new Point2D(surface.getWidth() - 7, surface.getHeight() / 2);
-            case BOTTOM -> new Point2D(surface.getWidth() / 2, surface.getHeight() - 7);
-            case LEFT -> new Point2D(7, surface.getHeight() / 2);
+            case TOP -> new Point2D(alignedWith.getX(), 7);
+            case RIGHT -> new Point2D(surface.getWidth() - 7, alignedWith.getY());
+            case BOTTOM -> new Point2D(alignedWith.getX(), surface.getHeight() - 7);
+            case LEFT -> new Point2D(7, alignedWith.getY());
         };
     }
 
