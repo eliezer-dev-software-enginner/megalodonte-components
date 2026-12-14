@@ -772,6 +772,13 @@ edges. Existing links are drawn for the selected node.
 Page-edge links and drop targets follow the selected handle's perpendicular
 coordinate, so left/right links are horizontal and top/bottom links are vertical.
 
+`DragSnap.snapToNearest(moving, neighbors, threshold, maxX, maxY)` computes the
+nearest edge or center alignment on each axis in canvas pixels. Its default
+`SNAP_THRESHOLD` is 4 px. The result includes adjusted coordinates and optional
+guide segments spanning both rectangles. `SnapGuides` paints those segments on a
+`Pane` as transient 1 px magenta lines; call `clear()` on drag release. The
+application handles modifier keys such as Alt and persists the resulting position.
+
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
