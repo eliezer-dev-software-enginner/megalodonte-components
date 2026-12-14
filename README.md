@@ -305,6 +305,11 @@ width for an individual input.
 new TextAreaInput(inputState, getInputProps(placeholder, height).width(400))
 ```
 
+For a bounded document preview, use `.wrapText().width(widthState).alignment(alignState)`.
+`.typography(sizeState, boldState, colorState)` keeps its text appearance reactive.
+`KeyboardShortcuts` attaches a key handler to the containing scene while its
+component tree is mounted.
+
 ### `JavaCodeEditor`
 
 Use `new JavaCodeEditor(sourceState, 260)` for editable Java source. It binds to
