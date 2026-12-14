@@ -90,6 +90,51 @@ public class TextAreaInput extends Component implements FocusableFieldInterface<
         return this;
     }
 
+    /** Removes the skin's inner content padding without changing other text areas. */
+    public TextAreaInput zeroContentPadding() {
+        textArea.getStyleClass().add("zero-content-padding");
+        return this;
+    }
+
+    /**
+     * Fits the control to its wrapped text while limiting it to the available page.
+     *
+     * @param maxHeight maximum visual height in logical pixels
+     * @return this input for fluent composition
+     */
+    public TextAreaInput fitContentHeight(double maxHeight) {
+        if (!Double.isFinite(maxHeight) || maxHeight <= 0)
+            throw new IllegalArgumentException("Maximum text area height must be positive and finite");
+        textArea.setPrefRowCount(1);
+        textArea.setMinHeight(0);
+        textArea.setMaxHeight(maxHeight);
+        javafx.scene.text.Text measure = new javafx.scene.text.Text();
+        Runnable update = () -> {
+            measure.setFont(textArea.getFont());
+            measure.setText(textArea.getText().isEmpty() ? " " : textArea.getText());
+            javafx.scene.layout.Region content = textArea.lookup(".content") instanceof javafx.scene.layout.Region region
+                    ? region : null;
+            javafx.geometry.Insets outer = textArea.getInsets();
+            javafx.geometry.Insets inner = content == null ? javafx.geometry.Insets.EMPTY : content.getPadding();
+            double actualWidth = textArea.getWidth() > 0 ? textArea.getWidth() : textArea.getPrefWidth();
+            double textWidth = Math.max(1, actualWidth - outer.getLeft() - outer.getRight()
+                    - inner.getLeft() - inner.getRight());
+            measure.setWrappingWidth(textArea.isWrapText() ? textWidth : 0);
+            // The two extra pixels keep the final glyph row clear of the skin's clip.
+            double height = Math.ceil(measure.getLayoutBounds().getHeight()
+                    + outer.getTop() + outer.getBottom() + inner.getTop() + inner.getBottom() + 2);
+            textArea.setPrefHeight(Math.min(maxHeight, height));
+        };
+        textArea.textProperty().addListener((ignored, before, after) -> update.run());
+        textArea.widthProperty().addListener((ignored, before, after) -> update.run());
+        textArea.fontProperty().addListener((ignored, before, after) -> update.run());
+        textArea.sceneProperty().addListener((ignored, before, after) -> {
+            if (after != null) javafx.application.Platform.runLater(update);
+        });
+        update.run();
+        return this;
+    }
+
     /** Binds visual typography to the text shown in an editor preview. */
     public TextAreaInput typography(megalodonte.base.state.ReadableState<String> size,
                                    megalodonte.base.state.ReadableState<Boolean> bold,

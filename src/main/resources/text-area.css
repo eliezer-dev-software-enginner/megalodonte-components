@@ -35,6 +35,9 @@
     -fx-background-color: -fx-control-inner-background;
     -fx-background-radius: inherit;
 }
+.text-area.zero-content-padding .scroll-pane .content {
+    -fx-padding: 0;
+}
 .text-area:focused {
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;

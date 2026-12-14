@@ -308,6 +308,8 @@ new TextAreaInput(inputState, getInputProps(placeholder, height).width(400))
 For a bounded document preview, use `.wrapText().width(widthState).alignment(alignState)`.
 `.typography(sizeState, boldState, colorState)` keeps its text appearance reactive.
 It merges typography with the existing theme style so the input border remains visible.
+`.zeroContentPadding().fitContentHeight(maxHeight)` removes the skin's inner
+padding and sizes the field to its wrapped text, up to the given height.
 `KeyboardShortcuts` attaches a key handler to the containing scene while its
 component tree is mounted.
 For a page that must scroll only downward, call `.verticalOnly()` on `Scroll`.
