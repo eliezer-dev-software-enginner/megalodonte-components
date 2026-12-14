@@ -763,6 +763,13 @@ domain actions. Both expose `select` and `close`.
 
 Pass `acceptsInput` and `acceptsOutput` as the last two arguments of `DiagramCanvas.Node` to control its connection handles. Dragging an output handle onto an input handle reports `from` and `to` through `canvas.onConnect(connection -> ...)`; the application validates and persists the connection. The five-argument node constructor keeps both handles for compatibility.
 
+`AnchorHandles` adds four edge handles to nodes already laid out in a `Pane`.
+Call `show(targets, selectedId, links)` after layout or selection changes. Dragging
+a selected handle to a page edge or another target reports source and target
+sides through `onConnect`; the application owns validation and persistence.
+Horizontal handles connect to horizontal edges, and vertical handles to vertical
+edges. Existing links are drawn for the selected node.
+
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
