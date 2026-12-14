@@ -307,9 +307,12 @@ new TextAreaInput(inputState, getInputProps(placeholder, height).width(400))
 
 For a bounded document preview, use `.wrapText().width(widthState).alignment(alignState)`.
 `.typography(sizeState, boldState, colorState)` keeps its text appearance reactive.
+It merges typography with the existing theme style so the input border remains visible.
 `KeyboardShortcuts` attaches a key handler to the containing scene while its
 component tree is mounted.
 For a page that must scroll only downward, call `.verticalOnly()` on `Scroll`.
+Use `.fixedViewportWidth(pageWidth)` when a canvas must retain its width beside
+flexible panels.
 
 ### `JavaCodeEditor`
 

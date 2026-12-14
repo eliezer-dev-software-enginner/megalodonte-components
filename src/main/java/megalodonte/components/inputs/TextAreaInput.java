@@ -113,9 +113,13 @@ public class TextAreaInput extends Component implements FocusableFieldInterface<
             case "RIGHT" -> "right";
             default -> "left";
         };
-        textArea.setStyle("-fx-font-size: " + textSize + "px; -fx-font-weight: "
-                + (textBold ? "bold" : "normal") + "; -fx-text-fill: " + textColor
-                + "; -fx-text-alignment: " + cssAlignment + ";");
+        // InputProps owns the themed border and background; merge text rules into
+        // that existing style so a preview does not erase its visible outline.
+        megalodonte.styles.util.StyleUtils.applyStyleProperty(textArea, textSize + "px", "-fx-font-size");
+        megalodonte.styles.util.StyleUtils.applyStyleProperty(textArea,
+                textBold ? "bold" : "normal", "-fx-font-weight");
+        megalodonte.styles.util.StyleUtils.applyStyleProperty(textArea, textColor, "-fx-text-fill");
+        megalodonte.styles.util.StyleUtils.applyStyleProperty(textArea, cssAlignment, "-fx-text-alignment");
     }
 
     /** Applies alignment to the Text node created by the JavaFX TextArea skin. */

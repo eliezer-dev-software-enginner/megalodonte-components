@@ -71,6 +71,25 @@ public class Scroll extends Component  {
         return this;
     }
 
+    /**
+     * Reserves the requested viewport width even beside flexible siblings.
+     *
+     * @param width desired content width in logical pixels
+     * @return this scroll component for fluent composition
+     */
+    public Scroll fixedViewportWidth(double width) {
+        if (!Double.isFinite(width) || width <= 0)
+            throw new IllegalArgumentException("Viewport width must be positive and finite");
+        scrollPane.setPrefViewportWidth(width);
+        // Reserve room for the vertical bar so the page itself keeps its width.
+        // A 476 px A4 preview needs about 496 px with the standard scrollbar.
+        double outerWidth = width + 20;
+        scrollPane.setMinWidth(outerWidth);
+        scrollPane.setPrefWidth(outerWidth);
+        scrollPane.setMaxWidth(outerWidth);
+        return this;
+    }
+
     /** Drag empty canvas space to scroll its content in both directions. */
     public Scroll pannableCanvas() {
         scrollPane.setFitToWidth(false);
