@@ -309,6 +309,7 @@ For a bounded document preview, use `.wrapText().width(widthState).alignment(ali
 `.typography(sizeState, boldState, colorState)` keeps its text appearance reactive.
 `KeyboardShortcuts` attaches a key handler to the containing scene while its
 component tree is mounted.
+For a page that must scroll only downward, call `.verticalOnly()` on `Scroll`.
 
 ### `JavaCodeEditor`
 

@@ -65,6 +65,12 @@ public class Scroll extends Component  {
         return this;
     }
 
+    /** Keeps a canvas scrollable vertically without showing a horizontal bar. */
+    public Scroll verticalOnly() {
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        return this;
+    }
+
     /** Drag empty canvas space to scroll its content in both directions. */
     public Scroll pannableCanvas() {
         scrollPane.setFitToWidth(false);
