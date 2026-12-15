@@ -34,7 +34,7 @@ public class Column extends Component implements LayoutComponent {
         this.vBox.getChildren().add(component.getJavaFxNode());
 
         if (component instanceof SpacerVertical c) {
-            VBox.setVgrow(c.getJavaFxNode(), Priority.ALWAYS);
+            if (!c.hasPercent()) VBox.setVgrow(c.getJavaFxNode(), Priority.ALWAYS);
         }
 
 //        if (component.props instanceof ButtonProps buttonProps) {

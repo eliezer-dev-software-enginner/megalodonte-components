@@ -68,7 +68,7 @@ public class Row extends Component  implements LayoutComponent {
         this.nodeInternal.getChildren().add(component.getJavaFxNode());
 
         if (component instanceof SpacerHorizontal c) {
-            HBox.setHgrow(c.getJavaFxNode(), Priority.ALWAYS);
+            if (!c.hasPercent()) HBox.setHgrow(c.getJavaFxNode(), Priority.ALWAYS);
         }
 
 //        if (component.props instanceof megalodonte.props.ButtonProps buttonProps) {

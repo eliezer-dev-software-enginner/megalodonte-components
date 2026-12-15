@@ -42,7 +42,7 @@ public class Container extends Component {
         this.container.getChildren().add(component.getJavaFxNode());
 
         if (component instanceof SpacerVertical c) {
-            VBox.setVgrow(c.getJavaFxNode(), Priority.ALWAYS);
+            if (!c.hasPercent()) VBox.setVgrow(c.getJavaFxNode(), Priority.ALWAYS);
         }
 
         // Reforça o "não cresce" a cada filho adicionado — mas só quando fillHeight()
