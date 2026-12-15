@@ -22,11 +22,12 @@ replace those references with your own application code.
 
 ## Requirements and installation
 
-Generated applications resolve the tagged JitPack artifact by default:
+Generated applications resolve a tagged JitPack artifact by default. Use the
+version of `megalodonte-components-desktop` that you have published successfully:
 
 ```kotlin
 repositories { mavenCentral(); maven { url = uri("https://jitpack.io") } }
-dependencies { implementation("com.github.eliezer-dev-software-enginner:megalodonte-components:0.0.0") }
+dependencies { implementation("com.github.eliezer-dev-software-enginner:megalodonte-components-desktop:<release-tag>") }
 ```
 
 For local ecosystem development, use JDK 25 and the included Gradle wrapper. The build declares JavaFX 25.0.1 and
@@ -53,7 +54,8 @@ dependencies {
 }
 ```
 
-The published module declares `megalodonte-base-desktop` and RichTextFX as dependencies.
+The JitPack build resolves the published `megalodonte-base:0.0.2` release. The
+published module declares that base artifact and RichTextFX as dependencies.
 The `ForEachState` used by this library comes from `megalodonte-base-desktop`. Applications
 using `megalodonte-theme` must resolve it separately; it is only a test dependency
 here. `DefaultTheme` in the example below comes from that separate module.
