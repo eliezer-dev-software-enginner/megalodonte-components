@@ -95,18 +95,88 @@ fall back to values from the current theme (`theme.colors()`, `theme.typography(
 
 ## Layout
 
-### Arrastar e soltar
+### Draggable canvas elements
 
-`Draggable` transforma qualquer `Component` em uma origem de arraste com payload
-textual. `DropZone` recebe esse payload sem exigir eventos JavaFX no aplicativo:
+`Draggable` moves a component inside a `Pane` canvas. The canvas must be held in
+a `Ref<Component>` and contain the moving node. Keep the position in your model
+through `setOnPositionChanged`; the callback receives canvas coordinates after
+clamping and snapping. The JavaFX canvas bridge belongs inside a reusable
+component, while application screens compose that component declaratively.
 
 ```java
-new Draggable("new:IMAGE", new Button("Imagem"));
-new DropZone(page).onDrop(payload -> editor.drop(payload));
+Pane surface = new Pane();
+surface.setPrefSize(600, 800);
+Ref<Component> canvas = new Ref<>();
+canvas.setCurrent(Component.CreateFromJavaFxNode(surface));
+
+javafx.scene.text.Text label = new javafx.scene.text.Text("Invoice title");
+label.relocate(32, 24);
+Draggable title = new Draggable(Component.CreateFromJavaFxNode(label), canvas)
+        .setOnPositionChanged((x, y) -> model.setTitlePosition(x, y));
+surface.getChildren().add(label);
 ```
 
-Use payloads que expressem a intenção, como `new:TYPE` e `move:id`; a biblioteca
-transporta o valor e o modelo da aplicação decide como inserir ou reordenar.
+For a palette item that creates a temporary visual while dragging, use the
+supplier constructor. Its visual follows the pointer and is removed on release;
+the release callback can then add a real item to the document model.
+
+```java
+new Draggable(new Button("+ Text"), canvas,
+        () -> new Text("New text"))
+        .setOnMouseReleases(event -> model.addTextAt(
+                surface.sceneToLocal(event.getSceneX(), event.getSceneY())));
+```
+
+#### Edge handles and relative anchors
+
+`AnchorHandles` draws four handles on the selected element. Drag a handle to a
+matching edge on an earlier element, or to the page edge. Save the connection in
+the document model, then call `show` again after selection or layout changes.
+
+```java
+javafx.scene.text.Text subtitleNode = new javafx.scene.text.Text("Subtitle");
+subtitleNode.relocate(32, 60);
+surface.getChildren().add(subtitleNode);
+
+AnchorHandles handles = new AnchorHandles(surface)
+        .onConnect(connection -> model.setAnchor(
+                connection.sourceId(), connection.sourceSide(),
+                connection.targetId(), connection.targetSide()));
+
+Runnable refreshHandles = () -> handles.show(
+        List.of(new AnchorHandles.Target("title", label),
+                new AnchorHandles.Target("subtitle", subtitleNode)),
+        "subtitle",
+        List.of(new AnchorHandles.Link(
+                AnchorHandles.Side.TOP, "title", AnchorHandles.Side.BOTTOM)));
+new Draggable(Component.CreateFromJavaFxNode(subtitleNode), canvas)
+        .setOnMouseDragging(event -> refreshHandles.run());
+title.setOnMouseDragging(event -> refreshHandles.run());
+refreshHandles.run();
+```
+
+The special target ID `"page"` links to a canvas edge. `AnchorHandles` provides
+the interaction and connection data; the application resolves saved anchors into
+positions when content changes.
+
+#### Snap feedback while dragging
+
+Supply the other canvas nodes to `snapping`. It compares left, center, and right
+positions and top, center, and bottom positions. Within `DragSnap.SNAP_THRESHOLD`
+(4 px by default), it moves to the nearest match and `SnapGuides` draws the
+alignment line. Holding Alt disables both; releasing clears the guides.
+
+```java
+SnapGuides guides = new SnapGuides(surface);
+title.snapping(() -> List.of(subtitleNode), guides, DragSnap.SNAP_THRESHOLD);
+```
+
+For payload based drag and drop between controls, use `DragSource` and `DropZone`:
+
+```java
+new DragSource("new:IMAGE", new Button("Image"));
+new DropZone(page).onDrop(payload -> editor.drop(payload));
+```
 
 ### `Container`
 
