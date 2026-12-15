@@ -11,6 +11,7 @@ public class SelectProps extends TextComponentProps<SelectProps> implements Padd
     private double minWidth;
     private double maxWidth;
     private double maxHeight;
+    private boolean fillWidth;
     private int paddingUnitsDown = UNSET;
     private int paddingUnitsTop = UNSET;
     private int paddingUnitsLeft = UNSET;
@@ -92,6 +93,14 @@ public class SelectProps extends TextComponentProps<SelectProps> implements Padd
         return this;
     }
 
+    /** Lets a ComboBox expand to the width offered by its layout parent.
+     * @return this props object
+     */
+    public SelectProps fillWidth() {
+        fillWidth = true;
+        return this;
+    }
+
     @Override
     public int getPaddingUnitsTop() { return paddingUnitsTop; }
 
@@ -119,6 +128,8 @@ public class SelectProps extends TextComponentProps<SelectProps> implements Padd
     @Override
     protected void applyTheme(Node node, Props props, ThemeInterface theme) {
         if (!(node instanceof ComboBox<?> cBox)) return;
+
+        if (fillWidth) cBox.setMaxWidth(Double.MAX_VALUE);
 
         if (minWidth > 0) {
             cBox.setMinWidth(ScaleProvider.scale(minWidth));
