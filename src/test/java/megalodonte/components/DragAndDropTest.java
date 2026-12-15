@@ -16,7 +16,7 @@ class DragAndDropTest extends ApplicationTest {
 
     @Test void wrapsFrameworkComponentsWithoutExposingNativeNodesToConsumers() {
         interact(() -> {
-            var draggable = new Draggable("new:TEXT", new Text("Texto"));
+            var draggable = new DragSource("new:TEXT", new Text("Texto"));
             var dropZone = new DropZone(new Text("Página")).onDrop(value -> {});
             assertNotNull(draggable.getJavaFxNode().getOnDragDetected());
             assertNotNull(dropZone.getJavaFxNode().getOnDragOver());
@@ -26,6 +26,6 @@ class DragAndDropTest extends ApplicationTest {
 
     @Test void rejectsBlankPayload() {
         interact(() -> assertThrows(IllegalArgumentException.class,
-                () -> new Draggable(" ", new Text("Inválido"))));
+                () -> new DragSource(" ", new Text("Inválido"))));
     }
 }
