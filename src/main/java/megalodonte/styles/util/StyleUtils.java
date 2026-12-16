@@ -104,7 +104,6 @@ public class StyleUtils {
         applyStyleProperty(node, radius + "px", FX_BG_RADIUS);
     }
 
-    /** Background color — can be used on any Region (Pane, VBox, HBox, controls, ...). */
     /**
      * Converts a shared LinearGradient into a JavaFX CSS paint, usable anywhere a
      * color is ({@code -fx-background-color}, {@link #updateBackgroundColor}).
@@ -123,6 +122,7 @@ public class StyleUtils {
         return "linear-gradient(" + direction + ", " + String.join(", ", gradient.colors()) + ")";
     }
 
+    /** Background color — can be used on any Region (Pane, VBox, HBox, controls, ...). */
     public static void updateBackgroundColor(Node node, String color) {
         applyStyleProperty(node, color, FX_BG_COLOR);
     }
