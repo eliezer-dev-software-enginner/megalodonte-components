@@ -174,17 +174,18 @@ public class CardProps extends Props implements Paddable<CardProps>, megalodonte
      * Applies common border styling.
      */
     protected void applyBorderStyling(Node node, ThemeInterface theme) {
-        if (borderWidth == 0) {
+        // borderColor sozinho também liga a borda, com a espessura do tema.
+        if (borderWidth == 0 && borderColor == null) {
             return;
         }
 
         String finalBorderColor = getFinalBorderColor(theme, borderColor);
         updateBorderColor(node, finalBorderColor);
 
-        int finalBorderWidth = getFinalBorderWidth(theme, ScaleProvider.scale(borderWidth));
-        if (finalBorderWidth > 0) {
-            updateBorderWidth(node, finalBorderWidth);
-        }
+        int finalBorderWidth = borderWidth > 0
+                ? ScaleProvider.scale(borderWidth)
+                : Math.max(1, theme.border().width());
+        updateBorderWidth(node, finalBorderWidth);
 
         updateBorderRadius(node, borderRadius > 0 ? ScaleProvider.scale(borderRadius) : theme.border().radiusMd());
     }
