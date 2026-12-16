@@ -12,11 +12,27 @@ import static megalodonte.styles.util.StyleUtils.*;
 public class CardProps extends Props implements Paddable<CardProps>, megalodonte.contracts.CardPropsContract<CardProps>,
         megalodonte.contracts.GradientBackgroundContract<CardProps> {
 
-    private final DropShadow normal =
+    private DropShadow normal =
             new DropShadow(8, Color.rgb(0, 0, 0, 0.15));
 
-    private final DropShadow hover =
+    private DropShadow hover =
             new DropShadow(16, Color.rgb(0, 0, 0, 0.25));
+
+    protected int elevation = 4;
+
+    /** Shadow depth (default 4); 0 draws a flat card without the hover shadow. */
+    @Override
+    public CardProps elevation(int elevation) {
+        if (elevation < 0) throw new IllegalArgumentException("Negative card elevation");
+        this.elevation = elevation;
+        normal = elevation == 0 ? null : new DropShadow(elevation * 2, Color.rgb(0, 0, 0, 0.15));
+        hover = elevation == 0 ? null : new DropShadow(elevation * 4, Color.rgb(0, 0, 0, 0.25));
+        return this;
+    }
+
+    public int getElevation() {
+        return elevation;
+    }
 
     protected String bgColor;
     protected megalodonte.common_platform.LinearGradient bgGradient;
@@ -164,9 +180,11 @@ public class CardProps extends Props implements Paddable<CardProps>, megalodonte
         // Hover via hoverProperty
         node.setOnMouseEntered(null);
         node.setOnMouseExited(null);
-        r.hoverProperty().addListener((obs, wasHover, isHover) ->
-                node.setEffect(isHover ? hover : normal)
-        );
+        if (elevation > 0) {
+            r.hoverProperty().addListener((obs, wasHover, isHover) ->
+                    node.setEffect(isHover ? hover : normal)
+            );
+        }
         node.setEffect(normal);
     }
 

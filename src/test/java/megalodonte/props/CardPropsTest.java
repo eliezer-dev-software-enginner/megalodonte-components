@@ -27,4 +27,12 @@ class CardPropsTest {
         var card = new Card(new Text("x"), new CardProps());
         assertFalse(card.getJavaFxNode().getStyle().contains("#cbd5e1"));
     }
+
+    @Test
+    void zeroElevationDrawsFlatCard() {
+        var flat = new Card(new Text("x"), new CardProps().elevation(0));
+        var raised = new Card(new Text("x"), new CardProps());
+        org.junit.jupiter.api.Assertions.assertNull(flat.getJavaFxNode().getEffect());
+        org.junit.jupiter.api.Assertions.assertNotNull(raised.getJavaFxNode().getEffect());
+    }
 }
