@@ -9,7 +9,8 @@ import megalodonte.base.theme.ThemeInterface;
 
 import static megalodonte.styles.util.StyleUtils.*;
 
-public class CardProps extends Props implements Paddable<CardProps>, megalodonte.contracts.CardPropsContract<CardProps> {
+public class CardProps extends Props implements Paddable<CardProps>, megalodonte.contracts.CardPropsContract<CardProps>,
+        megalodonte.contracts.GradientBackgroundContract<CardProps> {
 
     private final DropShadow normal =
             new DropShadow(8, Color.rgb(0, 0, 0, 0.15));
@@ -18,6 +19,19 @@ public class CardProps extends Props implements Paddable<CardProps>, megalodonte
             new DropShadow(16, Color.rgb(0, 0, 0, 0.25));
 
     protected String bgColor;
+    protected megalodonte.common_platform.LinearGradient bgGradient;
+
+    /** Takes precedence over bgColor. */
+    @Override
+    public CardProps bgGradient(megalodonte.common_platform.LinearGradient gradient) {
+        this.bgGradient = java.util.Objects.requireNonNull(gradient);
+        return this;
+    }
+
+    @Override
+    public megalodonte.common_platform.LinearGradient getBgGradient() {
+        return bgGradient;
+    }
     protected String borderColor;
     protected int borderWidth;
     protected int borderRadius;
@@ -144,7 +158,7 @@ public class CardProps extends Props implements Paddable<CardProps>, megalodonte
         updateBorderWidth(node, 0);
         updateBorderRadius(node, finalRadius);
 
-        applyBackgroundStyling(node, theme, bgColor);
+        applyBackgroundStyling(node, theme, bgGradient != null ? toFxPaint(bgGradient) : bgColor);
         applyBorderStyling(node, theme);
 
         // Hover via hoverProperty

@@ -15,8 +15,27 @@ import static megalodonte.common_platform.ButtonVariant.DISABLED;
 import static megalodonte.common_platform.ButtonVariant.GHOST;
 import static megalodonte.styles.util.StyleUtils.*;
 
-public class ButtonProps extends TextComponentProps<ButtonProps> implements Paddable<ButtonProps>, megalodonte.contracts.ButtonPropsContract<ButtonProps> {
+public class ButtonProps extends TextComponentProps<ButtonProps> implements Paddable<ButtonProps>, megalodonte.contracts.ButtonPropsContract<ButtonProps>,
+        megalodonte.contracts.GradientBackgroundContract<ButtonProps> {
     private int height;
+    private megalodonte.common_platform.LinearGradient bgGradient;
+
+    /** Fills the button with a gradient; only the FILLED style paints it. Takes precedence over bgColor. */
+    @Override
+    public ButtonProps bgGradient(megalodonte.common_platform.LinearGradient gradient) {
+        this.bgGradient = java.util.Objects.requireNonNull(gradient);
+        return this;
+    }
+
+    @Override
+    public megalodonte.common_platform.LinearGradient getBgGradient() {
+        return bgGradient;
+    }
+
+    /** The gradient to paint, or null when the button is not FILLED or has none. */
+    public megalodonte.common_platform.LinearGradient resolveBackgroundGradient() {
+        return style == ButtonStyle.FILLED ? bgGradient : null;
+    }
     private boolean fillWidth;
     protected String bgColor;
     protected String borderColor;
@@ -301,9 +320,9 @@ public class ButtonProps extends TextComponentProps<ButtonProps> implements Padd
 
         // bgColor/textColor explícitos continuam tendo prioridade total — só entram
         // aqui quando NÃO há state reativo controlando (mesmo guard de antes).
-        if (bgColorState == null) {
+        if (bgColorState == null || resolveBackgroundGradient() != null) {
             String finalBg = switch (style) {
-                case FILLED -> accentColor;
+                case FILLED -> bgGradient != null ? toFxPaint(bgGradient) : accentColor;
                 case OUTLINED, TEXT -> "transparent";
             };
             applyColor(node, finalBg, FX_BG_COLOR);
@@ -351,6 +370,7 @@ public class ButtonProps extends TextComponentProps<ButtonProps> implements Padd
     @Override
     protected void bindStates(Node node) {
         super.bindStates(node);
-        bind(node, bgColorState, color -> applyColor(node, color, FX_BG_COLOR));
+        if (resolveBackgroundGradient() == null)
+            bind(node, bgColorState, color -> applyColor(node, color, FX_BG_COLOR));
     }
 }

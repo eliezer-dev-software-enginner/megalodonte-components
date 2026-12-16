@@ -105,6 +105,24 @@ public class StyleUtils {
     }
 
     /** Background color — can be used on any Region (Pane, VBox, HBox, controls, ...). */
+    /**
+     * Converts a shared LinearGradient into a JavaFX CSS paint, usable anywhere a
+     * color is ({@code -fx-background-color}, {@link #updateBackgroundColor}).
+     */
+    public static String toFxPaint(megalodonte.common_platform.LinearGradient gradient) {
+        String direction = switch (gradient.angle()) {
+            case 45 -> "to top right";
+            case 90 -> "to top";
+            case 135 -> "to top left";
+            case 180 -> "to left";
+            case 225 -> "to bottom left";
+            case 270 -> "to bottom";
+            case 315 -> "to bottom right";
+            default -> "to right";
+        };
+        return "linear-gradient(" + direction + ", " + String.join(", ", gradient.colors()) + ")";
+    }
+
     public static void updateBackgroundColor(Node node, String color) {
         applyStyleProperty(node, color, FX_BG_COLOR);
     }

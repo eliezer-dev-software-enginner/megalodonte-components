@@ -13,12 +13,26 @@ import java.util.Objects;
 
 import static megalodonte.styles.util.StyleUtils.applyBackgroundStyling;
 
-public class ContainerProps extends LayoutProps<ContainerProps> implements megalodonte.contracts.ContainerPropsContract<ContainerProps> {
+public class ContainerProps extends LayoutProps<ContainerProps> implements megalodonte.contracts.ContainerPropsContract<ContainerProps>,
+        megalodonte.contracts.GradientBackgroundContract<ContainerProps> {
 
     protected String bgColor;
     protected String bgImage;
     private boolean themeBackground;
     private boolean themeSurface;
+    protected megalodonte.common_platform.LinearGradient bgGradient;
+
+    /** Takes precedence over bgColor and theme backgrounds; a bgImage still wins. */
+    @Override
+    public ContainerProps bgGradient(megalodonte.common_platform.LinearGradient gradient) {
+        this.bgGradient = Objects.requireNonNull(gradient);
+        return this;
+    }
+
+    @Override
+    public megalodonte.common_platform.LinearGradient getBgGradient() {
+        return bgGradient;
+    }
 
     private boolean fillWidth = false;
     private boolean fillHeight = false;
@@ -115,6 +129,8 @@ public class ContainerProps extends LayoutProps<ContainerProps> implements megal
                     );
                     node_.setBackground(new javafx.scene.layout.Background(bgImg));
                 }
+            } else if (bgGradient != null) {
+                applyBackgroundStyling(node, theme, megalodonte.styles.util.StyleUtils.toFxPaint(bgGradient));
             } else if (themeBackground) {
                 applyBackgroundStyling(node, theme, theme.colors().background());
             } else if (themeSurface) {
