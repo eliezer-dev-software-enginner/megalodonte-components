@@ -13,12 +13,14 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import megalodonte.base.components.Component;
 
-public class Clickable extends Component {
+public class Clickable extends Component
+        implements megalodonte.contracts.ClickableContract<Component, Clickable> {
     private static final double NORMAL_OPACITY = 1.0;
     private static final double HOVER_OPACITY = 0.85;
     private static final double PRESS_OPACITY = 0.65;
 
     private final StackPane container;
+    private final Component content;
     private Timeline opacityAnimation;
     private Runnable onClick;
     private boolean mousePressed;
@@ -38,6 +40,7 @@ public class Clickable extends Component {
         super(new StackPane(), null);
 
         this.container = (StackPane) node;
+        this.content = java.util.Objects.requireNonNull(content);
 
         // Configurar comportamento do StackPane
         setupContainerBehavior();
@@ -50,6 +53,7 @@ public class Clickable extends Component {
     }
 
     /** Fluent — chain after the constructor: {@code new Clickable(content).onClick(() -> ...)}. */
+    @Override
     public Clickable onClick(Runnable onClick) {
         this.onClick = onClick;
         return this;
@@ -79,7 +83,7 @@ public class Clickable extends Component {
         container.setOnKeyPressed(event -> {
             if (event.getTarget() == container
                     && (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE)) {
-                if (onClick != null) onClick.run();
+                performClick();
                 event.consume();
             }
         });
@@ -92,9 +96,7 @@ public class Clickable extends Component {
         // Disparar onClick apenas se o mouse ainda estiver dentro do componente
         boolean activate = mousePressed && event.getButton() == MouseButton.PRIMARY && stillInside;
         mousePressed = false;
-        if (activate && onClick != null) {
-            onClick.run();
-        }
+        if (activate) performClick();
     }
 
     private void animateOpacityTo(double target, Duration duration) {
@@ -110,6 +112,7 @@ public class Clickable extends Component {
     /**
      * Configura manualmente o callback de clique.
      */
+    @Override
     public void setOnClick(Runnable onClick) {
         this.onClick = onClick;
     }
@@ -134,8 +137,24 @@ public class Clickable extends Component {
     /**
      * Desativa temporariamente os cliques no componente.
      */
+    @Override
     public void setEnabled(boolean enabled) {
         container.setDisable(!enabled);
         container.setMouseTransparent(!enabled);
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return !container.isDisable();
+    }
+
+    @Override
+    public Component content() {
+        return content;
+    }
+
+    @Override
+    public Runnable getOnClick() {
+        return onClick;
     }
 }
