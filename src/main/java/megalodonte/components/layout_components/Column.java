@@ -9,6 +9,8 @@ import megalodonte.props.ColumnProps;
 import megalodonte.base.state.ForEachState;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Lays children out top to bottom in a JavaFX {@link VBox} styled by {@link ColumnProps}.
@@ -19,6 +21,10 @@ import java.util.List;
 public class Column extends Component implements LayoutComponent {
     private final VBox vBox;
     private VBox itemsVBox = null;
+    /** List rendered in {@link #itemsVBox}; {@code null} until a reactive {@code items(...)} is declared. */
+    private ForEachState<?, ? extends Component> itemsState;
+    /** Builds the placeholder shown while the reactive list is empty; {@code null} shows nothing. */
+    private Supplier<? extends Component> emptyFactory;
     private final ColumnProps columnProps;
 
     /** Creates a column with default props. */
@@ -150,23 +156,9 @@ public class Column extends Component implements LayoutComponent {
         this.itemsVBox = new VBox(spacing);
         this.vBox.getChildren().add(this.itemsVBox);
         
-        // Adiciona os componentes iniciais
-        List<C> componentes = forEachState.getComponents();
-        for (C component : componentes) {
-            this.itemsVBox.getChildren().add(component.getJavaFxNode());
-        }
-        
-        // Se inscreve para atualizar automaticamente quando o estado mudar
-        forEachState.getState().subscribe(newItems -> {
-            // Limpa completamente o VBox dos itens
-            this.itemsVBox.getChildren().clear();
-            
-            // Adiciona os componentes atualizados
-            List<C> novosComponentes = forEachState.getComponents();
-            for (C component : novosComponentes) {
-                this.itemsVBox.getChildren().add(component.getJavaFxNode());
-            }
-        });
+        this.itemsState = forEachState;
+        fillItems();
+        forEachState.getState().subscribe(newItems -> fillItems());
         
         return this;
     }
@@ -218,21 +210,9 @@ public class Column extends Component implements LayoutComponent {
             this.vBox.getChildren().add(this.itemsVBox);
         }
 
-        // Adiciona os componentes iniciais
-        List<C> componentes = forEachState.getComponents();
-        for (C component : componentes) {
-            this.itemsVBox.getChildren().add(component.getJavaFxNode());
-        }
-
-        // Atualiza automaticamente quando o estado mudar
-        forEachState.getState().subscribe(newItems -> {
-            this.itemsVBox.getChildren().clear();
-
-            List<C> novosComponentes = forEachState.getComponents();
-            for (C component : novosComponentes) {
-                this.itemsVBox.getChildren().add(component.getJavaFxNode());
-            }
-        });
+        this.itemsState = forEachState;
+        fillItems();
+        forEachState.getState().subscribe(newItems -> fillItems());
 
         return this;
     }
@@ -257,5 +237,53 @@ public class Column extends Component implements LayoutComponent {
             c_child(c);
         }
         return this;
+    }
+
+    /**
+     * Shows a placeholder while the reactive list of this column is empty, in the place of
+     * its items. The placeholder is removed when the first item arrives and built again, as
+     * a new instance, whenever the list empties. Calling it again replaces the factory.
+     * <pre>{@code
+     * new Column()
+     *     .items(ForEachState.of(documentos, doc -> card(doc)))
+     *     .whenEmpty(() -> cardSemDados());
+     * }</pre>
+     *
+     * @param factory builds the placeholder; must return a new instance each call
+     * @return this column, for chaining
+     * @throws IllegalStateException if no reactive {@code items(ForEachState...)} was declared before
+     * @throws NullPointerException  if {@code factory} is {@code null}, or returns {@code null}
+     *                               while the list is empty
+     */
+    public Column whenEmpty(Supplier<? extends Component> factory) {
+        Objects.requireNonNull(factory);
+        if (itemsState == null) {
+            throw new IllegalStateException(
+                    "whenEmpty needs a reactive list: declare items(ForEachState...) before it");
+        }
+        this.emptyFactory = factory;
+        fillItems();
+        return this;
+    }
+
+    /**
+     * Replaces the content of the items box with the current components of the reactive
+     * list, or with a new placeholder from {@link #whenEmpty(Supplier)} when the list is
+     * empty. Runs once when the list is declared and again on every change of its state.
+     *
+     * @throws NullPointerException if the placeholder factory returns {@code null}
+     */
+    private void fillItems() {
+        itemsVBox.getChildren().clear();
+        List<? extends Component> current = itemsState.getComponents();
+        if (current.isEmpty() && emptyFactory != null) {
+            Component placeholder = Objects.requireNonNull(emptyFactory.get(),
+                    "whenEmpty factory returned null");
+            itemsVBox.getChildren().add(placeholder.getJavaFxNode());
+            return;
+        }
+        for (Component component : current) {
+            itemsVBox.getChildren().add(component.getJavaFxNode());
+        }
     }
 }

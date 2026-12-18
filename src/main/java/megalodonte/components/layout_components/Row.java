@@ -11,6 +11,8 @@ import megalodonte.components.SpacerHorizontal;
 import megalodonte.props.RowProps;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Lays children out left to right in a JavaFX {@link HBox} styled by {@link RowProps}.
@@ -23,6 +25,10 @@ import java.util.List;
 public class Row extends Component  implements LayoutComponent {
     private final HBox nodeInternal;
     private HBox itemsHBox = null;
+    /** List rendered in {@link #itemsHBox}; {@code null} until a reactive {@code items(...)} is declared. */
+    private ForEachState<?, ? extends Component> itemsState;
+    /** Builds the placeholder shown while the reactive list is empty; {@code null} shows nothing. */
+    private Supplier<? extends Component> emptyFactory;
     private RowProps rowProps;
 
     /** Creates a row with default props. */
@@ -184,18 +190,9 @@ public class Row extends Component  implements LayoutComponent {
         this.itemsHBox = new HBox(spacing);
         this.nodeInternal.getChildren().add(this.itemsHBox);
 
-        List<C> componentes = forEachState.getComponents();
-        for (C component : componentes) {
-            this.itemsHBox.getChildren().add(component.getJavaFxNode());
-        }
-
-        forEachState.getState().subscribe(newItems -> {
-            this.itemsHBox.getChildren().clear();
-            List<C> novosComponentes = forEachState.getComponents();
-            for (C component : novosComponentes) {
-                this.itemsHBox.getChildren().add(component.getJavaFxNode());
-            }
-        });
+        this.itemsState = forEachState;
+        fillItems();
+        forEachState.getState().subscribe(newItems -> fillItems());
 
         return this;
     }
@@ -247,19 +244,58 @@ public class Row extends Component  implements LayoutComponent {
             this.nodeInternal.getChildren().add(this.itemsHBox);
         }
 
-        List<C> componentes = forEachState.getComponents();
-        for (C component : componentes) {
-            this.itemsHBox.getChildren().add(component.getJavaFxNode());
-        }
-
-        forEachState.getState().subscribe(newItems -> {
-            this.itemsHBox.getChildren().clear();
-            List<C> novosComponentes = forEachState.getComponents();
-            for (C component : novosComponentes) {
-                this.itemsHBox.getChildren().add(component.getJavaFxNode());
-            }
-        });
+        this.itemsState = forEachState;
+        fillItems();
+        forEachState.getState().subscribe(newItems -> fillItems());
 
         return this;
+    }
+
+    /**
+     * Shows a placeholder while the reactive list of this row is empty, in the place of
+     * its items. The placeholder is removed when the first item arrives and built again, as
+     * a new instance, whenever the list empties. Calling it again replaces the factory.
+     * <pre>{@code
+     * new Row()
+     *     .items(ForEachState.of(documentos, doc -> card(doc)))
+     *     .whenEmpty(() -> cardSemDados());
+     * }</pre>
+     *
+     * @param factory builds the placeholder; must return a new instance each call
+     * @return this row, for chaining
+     * @throws IllegalStateException if no reactive {@code items(ForEachState...)} was declared before
+     * @throws NullPointerException  if {@code factory} is {@code null}, or returns {@code null}
+     *                               while the list is empty
+     */
+    public Row whenEmpty(Supplier<? extends Component> factory) {
+        Objects.requireNonNull(factory);
+        if (itemsState == null) {
+            throw new IllegalStateException(
+                    "whenEmpty needs a reactive list: declare items(ForEachState...) before it");
+        }
+        this.emptyFactory = factory;
+        fillItems();
+        return this;
+    }
+
+    /**
+     * Replaces the content of the items box with the current components of the reactive
+     * list, or with a new placeholder from {@link #whenEmpty(Supplier)} when the list is
+     * empty. Runs once when the list is declared and again on every change of its state.
+     *
+     * @throws NullPointerException if the placeholder factory returns {@code null}
+     */
+    private void fillItems() {
+        itemsHBox.getChildren().clear();
+        List<? extends Component> current = itemsState.getComponents();
+        if (current.isEmpty() && emptyFactory != null) {
+            Component placeholder = Objects.requireNonNull(emptyFactory.get(),
+                    "whenEmpty factory returned null");
+            itemsHBox.getChildren().add(placeholder.getJavaFxNode());
+            return;
+        }
+        for (Component component : current) {
+            itemsHBox.getChildren().add(component.getJavaFxNode());
+        }
     }
 }
