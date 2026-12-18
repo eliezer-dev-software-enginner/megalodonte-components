@@ -18,7 +18,8 @@ import java.util.function.Supplier;
  * A {@link SpacerVertical} child without a percentage absorbs the free height. Reactive
  * lists go into a nested VBox, which may be wrapped in a vertical ScrollPane.
  */
-public class Column extends Component implements LayoutComponent {
+public class Column extends Component
+        implements LayoutComponent, megalodonte.contracts.EmptyStateContract<Component, Column> {
     private final VBox vBox;
     private VBox itemsVBox = null;
     /** List rendered in {@link #itemsVBox}; {@code null} until a reactive {@code items(...)} is declared. */
@@ -255,6 +256,7 @@ public class Column extends Component implements LayoutComponent {
      * @throws NullPointerException  if {@code factory} is {@code null}, or returns {@code null}
      *                               while the list is empty
      */
+    @Override
     public Column whenEmpty(Supplier<? extends Component> factory) {
         Objects.requireNonNull(factory);
         if (itemsState == null) {
@@ -275,14 +277,9 @@ public class Column extends Component implements LayoutComponent {
      */
     private void fillItems() {
         itemsVBox.getChildren().clear();
-        List<? extends Component> current = itemsState.getComponents();
-        if (current.isEmpty() && emptyFactory != null) {
-            Component placeholder = Objects.requireNonNull(emptyFactory.get(),
-                    "whenEmpty factory returned null");
-            itemsVBox.getChildren().add(placeholder.getJavaFxNode());
-            return;
-        }
-        for (Component component : current) {
+        List<Component> visible = megalodonte.contracts.EmptyStateContract
+                .visibleContent(itemsState.getComponents(), emptyFactory);
+        for (Component component : visible) {
             itemsVBox.getChildren().add(component.getJavaFxNode());
         }
     }

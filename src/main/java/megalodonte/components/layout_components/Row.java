@@ -22,7 +22,8 @@ import java.util.function.Supplier;
  * {@code RowProps.hugWidth()} and {@code RowProps.fillHeight()} change those defaults.
  * A {@link SpacerHorizontal} child without a percentage absorbs the free width.
  */
-public class Row extends Component  implements LayoutComponent {
+public class Row extends Component
+        implements LayoutComponent, megalodonte.contracts.EmptyStateContract<Component, Row> {
     private final HBox nodeInternal;
     private HBox itemsHBox = null;
     /** List rendered in {@link #itemsHBox}; {@code null} until a reactive {@code items(...)} is declared. */
@@ -267,6 +268,7 @@ public class Row extends Component  implements LayoutComponent {
      * @throws NullPointerException  if {@code factory} is {@code null}, or returns {@code null}
      *                               while the list is empty
      */
+    @Override
     public Row whenEmpty(Supplier<? extends Component> factory) {
         Objects.requireNonNull(factory);
         if (itemsState == null) {
@@ -287,14 +289,9 @@ public class Row extends Component  implements LayoutComponent {
      */
     private void fillItems() {
         itemsHBox.getChildren().clear();
-        List<? extends Component> current = itemsState.getComponents();
-        if (current.isEmpty() && emptyFactory != null) {
-            Component placeholder = Objects.requireNonNull(emptyFactory.get(),
-                    "whenEmpty factory returned null");
-            itemsHBox.getChildren().add(placeholder.getJavaFxNode());
-            return;
-        }
-        for (Component component : current) {
+        List<Component> visible = megalodonte.contracts.EmptyStateContract
+                .visibleContent(itemsState.getComponents(), emptyFactory);
+        for (Component component : visible) {
             itemsHBox.getChildren().add(component.getJavaFxNode());
         }
     }
