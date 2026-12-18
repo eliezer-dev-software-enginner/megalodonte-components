@@ -1,3 +1,13 @@
+/**
+ * JavaFX implementation of the Megalodonte declarative components for desktop.
+ * <p>
+ * Exports the components ({@code megalodonte.components} and its {@code inputs},
+ * {@code layout_components} and {@code v2} packages) and their styling options
+ * ({@code megalodonte.props}). Props resolve unset values against the current theme
+ * and re-apply themselves on every theme change; lengths are px multiplied by the
+ * {@code ScaleProvider} factor. The inline-style helpers in
+ * {@code megalodonte.styles.util} are internal and not exported.
+ */
 module megalodonte.components.desktop {
     requires transitive megalodonte.base.desktop;
 

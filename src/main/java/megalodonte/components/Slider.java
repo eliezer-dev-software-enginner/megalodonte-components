@@ -8,10 +8,34 @@ import megalodonte.styles.util.StyleUtils;
 
 import java.util.Objects;
 
-/** Numeric range control bound bidirectionally to a double state. */
+/**
+ * Numeric range control bound bidirectionally to a double state.
+ *
+ * <p>Wraps a JavaFX {@code Slider} styled by {@code slider.css}. Unlike most
+ * components, it follows theme changes: it subscribes to
+ * {@code ThemeManager.state()} and re-applies the colors when a new theme is set.</p>
+ */
 public final class Slider extends Component {
     private final javafx.scene.control.Slider control;
 
+    /**
+     * Creates a slider over {@code [min, max]} that starts at {@code min} and then
+     * follows {@code state}.
+     *
+     * <p>Moving the thumb writes every intermediate value to the state (many updates
+     * while dragging). Setting the state moves the thumb, clamped to the range: with
+     * range 0..10, setting 15 shows 10, and the slider then writes 10 back to the
+     * state unless the thumb was already at 10.</p>
+     *
+     * @param min   lower bound, finite
+     * @param max   upper bound, finite and greater than {@code min}
+     * @param state current value; changes must happen on the JavaFX Application
+     *              Thread, and a {@code null} value makes the subscription throw
+     *              {@link NullPointerException}
+     * @throws IllegalArgumentException if the range is not finite and ascending
+     * @throws NullPointerException     if {@code state} is {@code null} or the
+     *                                  {@code slider.css} resource is missing
+     */
     public Slider(double min, double max, State<Double> state) {
         super(new javafx.scene.control.Slider(min, max, min));
         Objects.requireNonNull(state, "state");

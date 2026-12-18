@@ -7,19 +7,43 @@ import megalodonte.base.components.Component;
 import megalodonte.components.SpacerVertical;
 import megalodonte.props.ContainerProps;
 
+/**
+ * A vertical box ({@link VBox}) styled by {@link ContainerProps}, typically used for
+ * a background, padding or a size limit around content.
+ * <p>
+ * By default it hugs its content vertically: min and max height are pinned to the
+ * preferred height and a VBox parent never stretches it, unless
+ * {@code ContainerProps.fillHeight()} was set before construction.
+ */
 public class Container extends Component {
     private final VBox container;
+    // Never assigned: Container has no reactive items API.
     private VBox itemsVBox = null;
     private final ContainerProps containerProps;
 
+    /** Creates a container with default props (theme padding, transparent background). */
     public Container(){
         this(new ContainerProps());
     }
 
+    /**
+     * Creates a container and applies the props immediately.
+     *
+     * @param props layout and background options
+     */
     public Container(ContainerProps props){
         this(props, true);
     }
 
+    /**
+     * Creates the container and optionally applies the props; the hug-height default is
+     * set here in both cases, from {@code fillHeight} as it is at construction time.
+     *
+     * @param props            layout and background options; also returned by {@link #props()}
+     * @param applyImmediately {@code true} to apply the props to the VBox now (and on every
+     *                         theme change); with {@code false} they are stored but never
+     *                         applied by this class
+     */
     public Container(ContainerProps props, boolean applyImmediately){
         super(new VBox(), applyImmediately ? props : null);
         this.props = props;
@@ -38,6 +62,14 @@ public class Container extends Component {
         }
     }
 
+    /**
+     * Appends one child. A {@link SpacerVertical} without a percentage gets
+     * {@code VBox.setVgrow(ALWAYS)}; the container itself is kept at {@code Vgrow NEVER}
+     * unless it fills the height.
+     *
+     * @param component the child
+     * @return this container, for chaining
+     */
     public Container c_child(Component component){
         this.container.getChildren().add(component.getJavaFxNode());
 
@@ -61,10 +93,21 @@ public class Container extends Component {
         return this;
     }
 
+    /**
+     * Returns the props given to the constructor.
+     *
+     * @return the container props
+     */
     public ContainerProps props() {
         return containerProps;
     }
 
+    /**
+     * Appends children in order; see {@link #c_child(Component)}.
+     *
+     * @param components the children
+     * @return this container, for chaining
+     */
     public Container children(Component... components) {
         for (Component c : components) {
             c_child(c);

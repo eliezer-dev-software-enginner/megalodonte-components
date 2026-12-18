@@ -8,15 +8,34 @@ import javafx.scene.shape.Rectangle;
 import megalodonte.base.components.Component;
 import megalodonte.base.theme.ThemeManager;
 
-/** Horizontal counterpart of v2 Scroll. Uses clipped panes and a draggable track, without ScrollPane. */
+/**
+ * Horizontal counterpart of v2 Scroll. Uses clipped panes and a draggable track, without ScrollPane.
+ * <p>
+ * The content fills the height left above a 14px track and is at least as wide as the
+ * viewport. Scrolling: mouse wheel (horizontal or vertical delta, whichever is larger),
+ * Left/Right arrows (60px), Home/End, dragging the thumb, or clicking the track (80% of
+ * the width per click). The track is hidden when nothing overflows. Sizes are px, not
+ * scaled. The thumb uses the theme {@code primary} read once at construction (a theme
+ * must be set); the track color {@code #dce3ed} is fixed.
+ */
 public final class HorizontalScroll extends Component {
+    // Height reserved below the content for the scroll track; the thumb is 8px tall, 3px from the top.
     private static final double TRACK_HEIGHT = 14;
     private final Pane outer, viewport, track;
     private final Region thumb = new Region();
     private final Rectangle clip = new Rectangle();
     private final Node content;
+    // offset = current horizontal scroll in px (0 = left edge); dragX/dragOffset = mouse
+    // scene X and offset when a thumb drag started.
     private double offset, dragX, dragOffset;
     private boolean layingOut;
+    /**
+     * Wraps a component in a horizontally scrollable viewport. The content node becomes
+     * unmanaged and is positioned by this class; when it is a Pane, adding or removing its
+     * children triggers a new layout.
+     *
+     * @param component the content to scroll
+     */
     public HorizontalScroll(Component component) {
         super(new Surface()); outer = (Pane) node; content = component.getJavaFxNode();
         ((Surface)outer).layout = this::relayout;
@@ -53,21 +72,56 @@ public final class HorizontalScroll extends Component {
         });
         relayout();
     }
+    /**
+     * Returns the scrolled content node.
+     *
+     * @return the content
+     */
     public Node getContent() { return content; }
+    /**
+     * Returns the current horizontal scroll.
+     *
+     * @return offset in px from the left edge
+     */
     public double getScrollX() { return offset; }
+    /**
+     * Scrolls to a horizontal offset, clamped between 0 and the overflow width.
+     *
+     * @param value desired offset in px from the left edge
+     */
     public void scrollTo(double value) { offset = Math.max(0, Math.min(maxScroll(), value)); relayout(); }
-    /** Reveal a child after keyboard selection or playback advances. */
+    /**
+     * Reveal a child after keyboard selection or playback advances.
+     * Scrolls the minimum needed: aligns the child's left edge when it is cut on the left,
+     * or its right edge when it is cut on the right; does nothing when already visible.
+     *
+     * @param child a node whose parent is the scrolled content
+     */
     public void reveal(Node child) {
         double left = child.getBoundsInParent().getMinX(), right = child.getBoundsInParent().getMaxX();
         if (left < offset) scrollTo(left);
         else if (right > offset + outer.getWidth()) scrollTo(right - outer.getWidth());
     }
+    /** Recomputes the layout, for content changes the listeners cannot see. */
     public void refresh() { relayout(); }
+    /** Outer pane that delegates its layout pass to {@link #relayout()}. */
     private static final class Surface extends Pane {
         Runnable layout;
+        /** Runs the hand-written layout instead of the default Pane layout. */
         @Override protected void layoutChildren() { if (layout != null) layout.run(); }
     }
+    /**
+     * Overflow width: how far the content can scroll.
+     *
+     * @return content width minus viewport width, never negative
+     */
     private double maxScroll() { return Math.max(0, content.getLayoutBounds().getWidth() - outer.getWidth()); }
+    /**
+     * Positions viewport, content, track and thumb. Skipped while the outer pane has no
+     * size and guarded against re-entrance (resizing the content fires its bounds listener).
+     * The thumb width is proportional to the visible fraction, at least 28px: a 300px
+     * viewport over 1200px of content gives a 75px thumb.
+     */
     private void relayout() {
         if (layingOut || outer.getWidth() <= 0 || outer.getHeight() <= 0) return;
         layingOut = true;

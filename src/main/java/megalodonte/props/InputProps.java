@@ -15,11 +15,27 @@ import megalodonte.base.theme.ThemeInterface;
 import static megalodonte.styles.util.StyleUtils.*;
 
 //TODO: criar placeholderSize
+/**
+ * Appearance, size and behavior of the text inputs: {@link megalodonte.components.inputs.Input},
+ * {@link megalodonte.components.inputs.PasswordInput} and friends (a
+ * {@link TextInputControl} wrapped in a {@link StackPane} that also holds the
+ * optional icons) and {@link megalodonte.components.inputs.TextAreaInput} (a bare
+ * {@link TextArea}).
+ * <p>
+ * Lengths are in px before {@link ScaleProvider} scaling; size options {@code <= 0}
+ * are ignored. Unset values fall back to the theme: background {@code background},
+ * border {@code border} color / {@code width} / {@code radiusMd}, padding
+ * {@code padding().xs()}, font size {@code body}, text color from the
+ * {@link TextTone}, placeholder color {@code placeholder}. For single-line inputs
+ * the border is drawn on the StackPane, not on the field, so it always lines up
+ * with the outer box.
+ */
 public class InputProps extends TextComponentProps<InputProps> implements Paddable<InputProps>, megalodonte.contracts.InputPropsContract<InputProps> {
 
     //TODO: mover para InputProps
     @Deprecated(forRemoval = true)
     private String placeholder;
+    // 0 = not set for every size field below.
     private int height;
     private int width;
     private boolean fillWidth;
@@ -29,31 +45,69 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
 
     private TextTone tone = TextTone.PRIMARY;
 
+    /**
+     * Chooses the theme color role of the typed text when no explicit color is set.
+     *
+     * @param tone the color role; must not be {@code null}
+     * @return these props, for chaining
+     */
     public InputProps tone(TextTone tone) {
         this.tone = tone;
         return this;
     }
 
+    /**
+     * Returns the text color role.
+     *
+     * @return the tone; {@link TextTone#PRIMARY} by default
+     */
     public TextTone getTone() {
         return tone;
     }
 
+    /**
+     * Fixes the height of the field (preferred, minimum and maximum). For a TextArea it
+     * also disables the grow-with-content and fill-height modes.
+     *
+     * @param height px before scaling; {@code <= 0} keeps the natural height
+     * @return these props, for chaining
+     */
     public InputProps height(int height){
         this.height = height;
         return this;
     }
 
+    /**
+     * Fixes the width of the input box (preferred, minimum and maximum). Combined with
+     * {@link #fillWidth()} it becomes the minimum width of a growing input instead.
+     *
+     * @param width px before scaling; {@code <= 0} keeps the natural width
+     * @return these props, for chaining
+     */
     public InputProps width(int width){
         this.width = width;
         return this;
     }
 
-    /** Expande o campo para ocupar a largura disponível no contêiner. */
+    /**
+     * Expande o campo para ocupar a largura disponível no contêiner.
+     * Sets {@code HBox.setHgrow(ALWAYS)} and an unlimited max width (or
+     * {@link #maxWidth(int)} when set). Single-line inputs only; without it they hug
+     * their natural width even inside a stretching VBox.
+     *
+     * @return these props, for chaining
+     */
     public InputProps fillWidth() {
         this.fillWidth = true;
         return this;
     }
 
+    /**
+     * Caps the width of a single-line input, also when it fills its parent.
+     *
+     * @param maxWidth px before scaling; {@code <= 0} is ignored
+     * @return these props, for chaining
+     */
     public InputProps maxWidth(int maxWidth) {
         this.maxWidth = maxWidth;
         return this;
@@ -65,24 +119,50 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
      * modos alternativos: {@code height} trava um tamanho fixo, {@code minHeight}/
      * {@link #maxHeight(int)} deixam a caixa crescer com o conteúdo dentro desse
      * intervalo (rola por dentro só depois de passar do máximo).
+     * The grow mode is turned on by {@link #maxHeight(int)}; when it is on and no
+     * minimum is set, the minimum defaults to 60px.
+     *
+     * @param minHeight px before scaling; {@code <= 0} uses the 60px default
+     * @return these props, for chaining
      */
     public InputProps minHeight(int minHeight){
         this.minHeight = minHeight;
         return this;
     }
 
-    /** Ver {@link #minHeight(int)}. */
+    /**
+     * Ver {@link #minHeight(int)}.
+     * A positive value enables the grow-with-content mode of a TextArea, which wins
+     * over {@link #fillHeight()}.
+     *
+     * @param maxHeight px before scaling; {@code <= 0} disables the grow mode
+     * @return these props, for chaining
+     */
     public InputProps maxHeight(int maxHeight){
         this.maxHeight = maxHeight;
         return this;
     }
 
+    /**
+     * Sets the prompt text shown while the field is empty ({@code setPromptText}),
+     * re-applied on every theme application.
+     *
+     * @param text the prompt; {@code null} leaves the prompt untouched
+     * @return these props, for chaining
+     */
     public InputProps placeHolder(String text){
         this.placeholder = text;
         return this;
     }
 
     boolean disabled;
+    /**
+     * Disables the field ({@code setDisable(true)}); there is no way to enable it again
+     * through these props. See {@link #editable(boolean)} for a read-only field that
+     * can still be selected and copied.
+     *
+     * @return these props, for chaining
+     */
     public InputProps disable(){
         this.disabled = true;
         return this;
@@ -90,7 +170,12 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
 
     private boolean editable = true;
 
-    /** {@code false} deixa o texto só-leitura (selecionável/copiável, mas não editável). */
+    /**
+     * {@code false} deixa o texto só-leitura (selecionável/copiável, mas não editável).
+     *
+     * @param editable {@code true} by default
+     * @return these props, for chaining
+     */
     public InputProps editable(boolean editable) {
         this.editable = editable;
         return this;
@@ -104,74 +189,192 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
      * em vez de travar na altura preferida do conteúdo. Alternativa a {@link #height(int)}/
      * {@link #maxHeight(int)}, pro caso de um viewer que deve ocupar o espaço disponível da
      * tela (ex.: um log inteiro) em vez de crescer/rolar com um teto fixo.
+     * Without a fixed width it also lets the TextArea grow to the full width.
+     *
+     * @return these props, for chaining
      */
     public InputProps fillHeight() {
         this.fillHeight = true;
         return this;
     }
 
+    /** Explicit background color, or {@code null} to use the fallback described on the setter. */
     protected String bgColor;
+    /** Explicit border color, or {@code null} for the theme {@code border} color. */
     protected String borderColor;
+    /** Border width in px before scaling; 0 = not set. */
     protected int borderWidth;
+    /** Corner radius in px before scaling; 0 = not set (theme fallback). */
     protected int borderRadius;
 
+    /** Top padding in px before scaling, or {@link Paddable#UNSET} for the theme padding. */
     protected int paddingUnitsTop = UNSET;
+    /** Right padding in px before scaling, or {@link Paddable#UNSET} for the theme padding. */
     protected int paddingUnitsRight = UNSET;
+    /** Bottom padding in px before scaling, or {@link Paddable#UNSET} for the theme padding. */
     protected int paddingUnitsDown = UNSET;
+    /** Left padding in px before scaling, or {@link Paddable#UNSET} for the theme padding. */
     protected int paddingUnitsLeft = UNSET;
 
     // Fluent API methods — padding inherited from Paddable<InputProps>
+    /**
+     * Sets the same padding on the four sides. Re-declared to resolve the clash between {@link Paddable}'s default
+     * method and the abstract method of {@code InputPropsContract}.
+     *
+     * @param units px before scaling; {@link Paddable#UNSET} restores the theme padding
+     * @return these props, for chaining
+     */
     @Override public InputProps paddingAll(int units) { return Paddable.super.paddingAll(units); }
+    /**
+     * Sets the top padding. Re-declared to resolve the clash between {@link Paddable}'s default
+     * method and the abstract method of {@code InputPropsContract}.
+     *
+     * @param units px before scaling; {@link Paddable#UNSET} restores the theme padding
+     * @return these props, for chaining
+     */
     @Override public InputProps paddingTop(int units) { return Paddable.super.paddingTop(units); }
+    /**
+     * Sets the right padding. Re-declared to resolve the clash between {@link Paddable}'s default
+     * method and the abstract method of {@code InputPropsContract}.
+     *
+     * @param units px before scaling; {@link Paddable#UNSET} restores the theme padding
+     * @return these props, for chaining
+     */
     @Override public InputProps paddingRight(int units) { return Paddable.super.paddingRight(units); }
+    /**
+     * Sets the bottom padding. Re-declared to resolve the clash between {@link Paddable}'s default
+     * method and the abstract method of {@code InputPropsContract}.
+     *
+     * @param units px before scaling; {@link Paddable#UNSET} restores the theme padding
+     * @return these props, for chaining
+     */
     @Override public InputProps paddingDown(int units) { return Paddable.super.paddingDown(units); }
+    /**
+     * Sets the left padding. Re-declared to resolve the clash between {@link Paddable}'s default
+     * method and the abstract method of {@code InputPropsContract}.
+     *
+     * @param units px before scaling; {@link Paddable#UNSET} restores the theme padding
+     * @return these props, for chaining
+     */
     @Override public InputProps paddingLeft(int units) { return Paddable.super.paddingLeft(units); }
+    /**
+     * Sets the background of the field (and of its StackPane, so the icon area matches).
+     *
+     * @param bgColor any JavaFX CSS color; {@code null} or blank uses the theme {@code background}
+     * @return these props, for chaining
+     */
     public InputProps bgColor(String bgColor) {
         this.bgColor = bgColor;
         return  this;
     }
 
+    /**
+     * Sets the border color. The border is always drawn; this only overrides its color.
+     *
+     * @param borderColor any JavaFX CSS color; {@code null} or blank uses the theme {@code border}
+     * @return these props, for chaining
+     */
     public InputProps borderColor(String borderColor) {
         this.borderColor = borderColor;
         return this;
     }
 
+    /**
+     * Sets the border width.
+     *
+     * @param borderWidth px before scaling; {@code <= 0} uses the theme border width
+     * @return these props, for chaining
+     */
     public InputProps borderWidth(int borderWidth) {
         this.borderWidth = borderWidth;
         return this;
     }
 
+    /**
+     * Sets the corner radius of the box, the field background and the border.
+     *
+     * @param borderRadius px before scaling; {@code <= 0} uses the theme {@code radiusMd}
+     * @return these props, for chaining
+     */
     public InputProps borderRadius(int borderRadius) {
         this.borderRadius = borderRadius;
         return this;
     }
 
+    /**
+     * Returns the stored top padding.
+     *
+     * @return px before scaling, or {@link Paddable#UNSET} (the default)
+     */
     @Override
     public int getPaddingUnitsTop() { return paddingUnitsTop; }
 
+    /**
+     * Returns the stored right padding.
+     *
+     * @return px before scaling, or {@link Paddable#UNSET} (the default)
+     */
     @Override
     public int getPaddingUnitsRight() { return paddingUnitsRight; }
 
+    /**
+     * Returns the stored bottom padding.
+     *
+     * @return px before scaling, or {@link Paddable#UNSET} (the default)
+     */
     @Override
     public int getPaddingUnitsDown() { return paddingUnitsDown; }
 
+    /**
+     * Returns the stored left padding.
+     *
+     * @return px before scaling, or {@link Paddable#UNSET} (the default)
+     */
     @Override
     public int getPaddingUnitsLeft() { return paddingUnitsLeft; }
 
+    /**
+     * Stores the top padding.
+     *
+     * @param units px before scaling, or {@link Paddable#UNSET}
+     */
     @Override
     public void setPaddingUnitsTop(int units) { this.paddingUnitsTop = units; }
 
+    /**
+     * Stores the right padding.
+     *
+     * @param units px before scaling, or {@link Paddable#UNSET}
+     */
     @Override
     public void setPaddingUnitsRight(int units) { this.paddingUnitsRight = units; }
 
+    /**
+     * Stores the bottom padding.
+     *
+     * @param units px before scaling, or {@link Paddable#UNSET}
+     */
     @Override
     public void setPaddingUnitsDown(int units) { this.paddingUnitsDown = units; }
 
+    /**
+     * Stores the left padding.
+     *
+     * @param units px before scaling, or {@link Paddable#UNSET}
+     */
     @Override
     public void setPaddingUnitsLeft(int units) { this.paddingUnitsLeft = units; }
 
+    // No setter exists: it stays null, so the placeholder always uses the theme color.
+    /** Placeholder color; no setter exists, so the theme color is always used. */
     protected String placeholderColor;
 
+    /**
+     * Adds, to the inherited bindings, a reactive update of the prompt font size so the
+     * placeholder keeps the same size as the typed text.
+     *
+     * @param node the input's StackPane or TextArea
+     */
     @Override
     protected void bindStates(Node node) {
         super.bindStates(node);
@@ -184,6 +387,13 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
         });
     }
 
+    /**
+     * Targets the inner text field of a single-line input (the first child of its
+     * StackPane); a TextArea is its own target.
+     *
+     * @param node the node passed to {@code apply}
+     * @return the text control that shows the typed text
+     */
     @Override
     protected Node fontSizeTarget(Node node) {
         if (node instanceof StackPane stack && !stack.getChildren().isEmpty()) {
@@ -192,6 +402,21 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
         return node;
     }
 
+    /**
+     * Styles a TextArea through {@link #applyTextAreaTheme}, or a single-line input
+     * whose StackPane holds the field as its first child; other nodes are ignored.
+     * <p>
+     * For a single-line input: disabled/editable flags, prompt, height (or a cap at the
+     * preferred height to avoid unbounded growth inside a fit-to-height ScrollPane),
+     * width mode (fill, fixed or hug), background on box and field, border on the box,
+     * padding as inline {@code -fx-padding} (so CSS passes do not reset it) with the
+     * vertical compensation of {@link #compensateBorderForStackPane}, then text color,
+     * placeholder and font.
+     *
+     * @param node  the input StackPane or TextArea
+     * @param props these props, cast to {@link InputProps}
+     * @param theme the current theme, source of every fallback
+     */
     @Override
     protected void applyTheme(Node node, Props props, ThemeInterface theme) {
 
@@ -270,6 +495,17 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
 
 
 
+    /**
+     * Styles a multi-line TextArea: background through {@code -fx-control-inner-background}
+     * (the looked-up color Modena paints the text area with), radius, border, padding,
+     * font, editable flag, one height mode (fixed, grow with content up to
+     * {@code maxHeight}, fill, or capped at the preferred height, in this priority),
+     * width, disabled flag, prompt and text colors.
+     *
+     * @param textArea the text area
+     * @param theme    the current theme
+     * @param props    these props
+     */
     private void applyTextAreaTheme(TextArea textArea, ThemeInterface theme, InputProps props) {
         int finalRadius = borderRadius > 0 ? ScaleProvider.scale(borderRadius) : theme.border().radiusMd();
         int finalBorderWidth = borderWidth > 0 ? ScaleProvider.scale(borderWidth) : theme.border().width();
@@ -348,6 +584,16 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
      * que ele vai quebrar linha dentro do TextArea (largura igual, wrapping ligado), e
      * recalculamos {@code prefHeight} a cada mudança de texto ou de largura,
      * limitado entre {@code minHeight} e {@code maxHeight}.
+     * <p>
+     * Example at scale 1: with min 60 and max 200, a text that measures 100px gets a
+     * preferred height of 100 + 24 = 124px; one that measures 300px stops at 200 and
+     * scrolls. The 24px vertical allowance and the 12px subtracted from the wrapping
+     * width approximate the TextArea's own padding and border and are not scaled.
+     * Each call registers new font, text and width listeners.
+     *
+     * @param textArea     the text area to resize
+     * @param minHeightRaw minimum height in px before scaling; {@code <= 0} uses 60
+     * @param maxHeightRaw maximum height in px before scaling
      */
     private void growWithContentUpToMax(TextArea textArea, int minHeightRaw, int maxHeightRaw) {
         double minH = ScaleProvider.scale(minHeightRaw > 0 ? minHeightRaw : 60);
@@ -397,6 +643,9 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
      * TextField) — é isso que deixa o field sem borda (border transparente/0) e com
      * fundo flat. Aqui só complementamos: -fx-background-radius do field no mesmo raio
      * e mesma cor de fundo do StackPane, pra não aparecer canto quadrado sobre o raio.
+     *
+     * @param stackPane the input box whose first child is the text field
+     * @param theme     the current theme, source of the border fallbacks
      */
     private void applyInputBorderStyling(StackPane stackPane, ThemeInterface theme) {
         var input = (TextInputControl) stackPane.getChildren().get(0);
@@ -425,6 +674,14 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
      * <p>
      * Tanto {@code InputProps.applyTheme} quanto {@code InputBase.adjustPadding()}
      * (ícones) passam por aqui, pra o campo com ícone não perder a compensação.
+     * <p>
+     * The amount added is currently a fixed 5px per side (not scaled, and not the
+     * theme border width, whose lookup is commented out); {@code theme} is unused.
+     * Example: padding 6/8/6/8 becomes 11/8/11/8.
+     *
+     * @param themePadding the resolved padding, already scaled
+     * @param theme        the current theme (currently unused)
+     * @return a new {@link Insets} with the vertical sides enlarged
      */
     public static Insets compensateBorderForStackPane(Insets themePadding, ThemeInterface theme) {
        //double bw = theme.border().width();
@@ -435,7 +692,14 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
     }
 
     /**
-     * Applies text styling for Input components.
+     * Applies text styling for Input components: text color ({@code -fx-text-fill}),
+     * placeholder color (theme {@code placeholder}) and the same font size for the
+     * text and the prompt (explicit size scaled, else theme {@code body}; a reactive
+     * size wins).
+     *
+     * @param inputNode the text field or text area
+     * @param theme     the current theme
+     * @param props     the props holding the size and tone (normally {@code this})
      */
     protected void applyInputTextStyling(Node inputNode, ThemeInterface theme, InputProps props) {
         String finalTextColor = getFinalInputTextColor(theme, props);
@@ -457,6 +721,13 @@ public class InputProps extends TextComponentProps<InputProps> implements Paddab
 
     /**
      * Gets the final text color for input components with custom color fallback.
+     * Priority: reactive color value, non-blank static {@code textColor}, then the tone
+     * (PRIMARY {@code textPrimary}, SECONDARY/DISABLED {@code textSecondary},
+     * INVERTED {@code background}).
+     *
+     * @param theme the current theme
+     * @param props the props holding the tone (normally {@code this})
+     * @return the CSS text color
      */
     protected String getFinalInputTextColor(ThemeInterface theme, InputProps props) {
         String fallback = textColor != null && !textColor.isBlank()

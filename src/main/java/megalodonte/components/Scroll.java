@@ -16,10 +16,31 @@ import static megalodonte.styles.util.StyleUtils.applyStyleProperty;
 import static megalodonte.styles.util.StyleUtils.updateBackgroundColor;
 import static megalodonte.styles.util.StyleUtils.updateBorderColor;
 
+/**
+ * Scroll area with one child, backed by a JavaFX {@link ScrollPane}.
+ *
+ * <p>By default the child is stretched to the viewport width (vertical scrolling
+ * only in practice), the pane grows vertically inside a {@code VBox}, the border is
+ * hidden and the background follows {@code theme.colors().background()}. Unlike
+ * the Android counterpart, horizontal scrolling and canvas panning are available
+ * through the fluent options, and the scroll position is not bound to a State.</p>
+ *
+ * <p>Every {@code Scroll} consumes the wheel events it receives (see
+ * {@link #confineScrollEvents(Node)}), so nested scroll areas never scroll their
+ * ancestors.</p>
+ */
 public class Scroll extends Component  {
 
     private final ScrollPane scrollPane;
 
+    /**
+     * Wraps {@code component} in a themed scroll pane.
+     *
+     * <p>The background color is read once here; when no theme is set it is
+     * transparent. A later theme change does not repaint it.</p>
+     *
+     * @param component scrollable content; its node becomes the pane's content
+     */
     public Scroll(Component component) {
         //super(new ScrollPane(), new CardProps(), new CardStyler());
         super(new ScrollPane(), null);
@@ -48,7 +69,15 @@ public class Scroll extends Component  {
         confineScrollEvents(scrollPane);
     }
 
-    /** Allow the scroll pane to shrink inside constrained rows and fill available height. */
+    /**
+     * Allow the scroll pane to shrink inside constrained rows and fill available height.
+     *
+     * <p>A zero minimum height lets the parent give the pane less than the content
+     * height (so the bar appears instead of the window growing), and
+     * {@code fitToHeight} stretches short content to the viewport height.</p>
+     *
+     * @return this scroll, for chaining
+     */
     public Scroll fillAvailableHeight() {
         scrollPane.setMinHeight(0);
         scrollPane.setMaxHeight(Double.MAX_VALUE);
@@ -56,7 +85,15 @@ public class Scroll extends Component  {
         return this;
     }
 
-    /** Keep a wide scrollable child from expanding a horizontal layout. */
+    /**
+     * Keep a wide scrollable child from expanding a horizontal layout.
+     *
+     * <p>Minimum and preferred widths of 0 stop the content width from propagating
+     * to the parent {@code HBox}; {@code Priority.ALWAYS} then gives the pane the
+     * remaining width.</p>
+     *
+     * @return this scroll, for chaining
+     */
     public Scroll fillAvailableWidth() {
         scrollPane.setMinWidth(0);
         scrollPane.setPrefWidth(0);
@@ -65,7 +102,11 @@ public class Scroll extends Component  {
         return this;
     }
 
-    /** Keeps a canvas scrollable vertically without showing a horizontal bar. */
+    /**
+     * Keeps a canvas scrollable vertically without showing a horizontal bar.
+     *
+     * @return this scroll, for chaining
+     */
     public Scroll verticalOnly() {
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         return this;
@@ -76,6 +117,7 @@ public class Scroll extends Component  {
      *
      * @param width desired content width in logical pixels
      * @return this scroll component for fluent composition
+     * @throws IllegalArgumentException if {@code width} is not positive and finite
      */
     public Scroll fixedViewportWidth(double width) {
         if (!Double.isFinite(width) || width <= 0)
@@ -90,7 +132,25 @@ public class Scroll extends Component  {
         return this;
     }
 
-    /** Drag empty canvas space to scroll its content in both directions. */
+    /**
+     * Drag empty canvas space to scroll its content in both directions.
+     *
+     * <p>Turns off fit-to-width/height so the content keeps its own size, shows an
+     * open-hand cursor and pans with the primary button. Only presses whose target is
+     * the content node itself start a pan, so dragging a child (e.g. a node on a
+     * diagram) keeps its own behavior.</p>
+     *
+     * <p>Scroll values range from 0 to 1 over the scrollable extent, i.e.
+     * {@code contentSize - viewportSize} px. A drag of {@code d} px therefore moves
+     * the value by {@code d / extent}, in the opposite direction so the content
+     * follows the pointer: with 2000 px content in an 800 px viewport, dragging
+     * 120 px left adds {@code 120 / 1200 = 0.1} to {@code hvalue}. The extent is
+     * clamped to at least 1 px to avoid dividing by zero when the content fits.
+     * {@code start} holds the press position (scene x, y) and the scroll values
+     * (h, v) at that moment.</p>
+     *
+     * @return this scroll, for chaining
+     */
     public Scroll pannableCanvas() {
         scrollPane.setFitToWidth(false);
         scrollPane.setFitToHeight(false);
@@ -120,6 +180,17 @@ public class Scroll extends Component  {
         return this;
     }
 
+    /**
+     * Paints the viewport and the scrollbar corner with {@code background}.
+     *
+     * <p>Those nodes exist only after the skin is created, so the paint is attempted
+     * now, when the skin changes, and again on the next pulse (via
+     * {@code Platform.runLater}) after the skin changes or the pane enters a scene,
+     * when CSS has produced the {@code .viewport} and {@code .corner} nodes.</p>
+     *
+     * @param scrollPane pane whose internal nodes are painted
+     * @param background CSS color to apply
+     */
     private static void themeViewport(ScrollPane scrollPane, String background) {
         scrollPane.skinProperty().addListener((obs, oldSkin, newSkin) -> {
             applyViewportBackground(scrollPane, background);
@@ -132,6 +203,13 @@ public class Scroll extends Component  {
 
     }
 
+    /**
+     * Sets {@code -fx-background-color} on the {@code .viewport} and {@code .corner}
+     * nodes when they exist; does nothing for nodes not created yet.
+     *
+     * @param scrollPane pane whose internal nodes are looked up
+     * @param background CSS color to apply
+     */
     private static void applyViewportBackground(ScrollPane scrollPane, String background) {
         Node viewport = scrollPane.lookup(".viewport");
         if (viewport != null) {
@@ -153,6 +231,13 @@ public class Scroll extends Component  {
      * comportamento padrão do próprio controle já ter processado o scroll, então só
      * precisamos consumir o evento aqui pra travar a propagação, sem reimplementar a
      * lógica de rolagem.
+     *
+     * <p>Note that every wheel event reaching the node is consumed, even when the
+     * node has nothing to scroll, so the page behind it does not scroll while the
+     * pointer is over it.</p>
+     *
+     * @param scrollableNode node (e.g. a {@code ScrollPane} or {@code TableView})
+     *                       whose scroll events must stop at it
      */
     public static void confineScrollEvents(Node scrollableNode) {
         scrollableNode.addEventHandler(ScrollEvent.SCROLL, Event::consume);

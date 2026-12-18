@@ -4,14 +4,36 @@ import javafx.scene.layout.*;
 import megalodonte.props.CardProps;
 import megalodonte.base.components.Component;
 
+/**
+ * One-child surface with theme-aware styling.
+ * <p>
+ * Rendered as a JavaFX {@link VBox} holding the content's node. Surface color,
+ * gradient, border, radius, padding and elevation are applied by
+ * {@link CardProps}; this class only decides how the card and its child grow.
+ * By default the card hugs its content's height and may widen when the parent
+ * offers space.
+ * </p>
+ */
 public class Card extends Component {
     private final VBox container;
     private CardProps cardProps;
 
+    /**
+     * Creates a card with the theme's default surface and sizing.
+     *
+     * @param content single child shown inside the card
+     */
     public Card(Component content) {
         this(content, new CardProps());
     }
 
+    /**
+     * Creates a card with custom styling and size behavior.
+     *
+     * @param content single child shown inside the card; its node is added once
+     * @param props   surface, border and size options (fixed or fill width and
+     *                height); must not be {@code null}
+     */
     public Card(Component content, CardProps props) {
         super(new VBox(), props);
         this.container = (VBox) node;
@@ -21,6 +43,29 @@ public class Card extends Component {
         applySizeConstraints(props);
     }
 
+    /**
+     * Translates the props' size mode into JavaFX min/max sizes and grow priorities.
+     * <p>
+     * Width: <i>fill</i> lets the card grow without limit and asks an
+     * {@code HBox} parent to give it the extra space; <i>fixed</i> pins min and
+     * max to the preferred width set by the props; otherwise the card may grow
+     * if the parent stretches it, without asking for space.
+     * </p>
+     * <p>
+     * Height: <i>fixed</i> pins it to the preferred height; <i>fill</i> grows
+     * and asks a {@code VBox} parent for the extra space; otherwise the card
+     * hugs its content, refusing to be stretched by a {@code VBox} (no vgrow)
+     * or by an {@code HBox} with {@code fillHeight} (min = max = preferred).
+     * </p>
+     * <p>
+     * The grow priorities are static layout constraints that only take effect
+     * when the direct parent is an {@code HBox} or {@code VBox}. The first child,
+     * when it is a {@link Region}, always fills the card's width; it also grows
+     * vertically in <i>fill</i> height mode and never otherwise.
+     * </p>
+     *
+     * @param props size mode read once; later prop changes do not re-run this
+     */
     private void applySizeConstraints(CardProps props) {
         boolean fillWidth = props.hasFillWidth();
         boolean fixedWidth = props.hasFixedWidth();
@@ -71,6 +116,11 @@ public class Card extends Component {
         }
     }
 
+    /**
+     * Returns the styling options.
+     *
+     * @return the props given to the constructor
+     */
     public CardProps props() {
         return cardProps;
     }

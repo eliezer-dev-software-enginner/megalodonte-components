@@ -6,6 +6,18 @@ import megalodonte.base.scale.ScaleProvider;
 import megalodonte.base.state.ReadableState;
 import megalodonte.base.theme.ThemeInterface;
 
+/**
+ * Display size and aspect handling of an image rendered as a JavaFX
+ * {@link ImageView}.
+ * <p>
+ * Width and height map to {@code fitWidth}/{@code fitHeight}: the bounding box the
+ * image is scaled into, in px before {@link ScaleProvider} scaling. The default box
+ * is 100x100 with the aspect ratio preserved, so a 400x200 image is shown as
+ * 100x50. A value of 0 disables fitting on that axis (JavaFX then uses the image's
+ * own size). Each option has a static form and a reactive form; setting the static
+ * form discards a previously bound state, but binding a state keeps the static
+ * value as a stored fallback that is no longer applied.
+ */
 public class ImageProps extends Props implements megalodonte.contracts.ImagePropsContract<ImageProps> {
     private double width = 100;
     private double height = 100;

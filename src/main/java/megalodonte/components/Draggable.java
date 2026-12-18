@@ -15,8 +15,30 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** Moves a component within a canvas or creates a temporary drag preview. */
+/**
+ * Moves a component within a canvas or creates a temporary drag preview.
+ * <p>
+ * Unlike {@link DragSource}, this does not use the platform drag-and-drop
+ * gesture: it reacts to plain mouse press/drag/release events on the wrapped
+ * node, which must be inside a {@link Pane} referenced by {@code dad}. The
+ * wrapper does not create a new JavaFX node; it reuses the target's node, so
+ * the handlers are installed directly on it. Two modes exist:
+ * </p>
+ * <ul>
+ *   <li><b>preview</b> ({@link #Draggable(Component, Ref, Supplier)}): a new
+ *   component from the supplier follows the pointer while the button is held
+ *   and is removed on release; the target itself does not move;</li>
+ *   <li><b>move</b> ({@link #Draggable(Component, Ref)}): the target is
+ *   relocated, kept inside the parent's bounds and optionally snapped to its
+ *   neighbors (see {@link #snapping(Supplier, SnapGuides, double)}).</li>
+ * </ul>
+ * <p>
+ * All positions are in the parent pane's local px. Events arrive on the
+ * JavaFX Application Thread.
+ * </p>
+ */
 public class Draggable extends Component {
+    /** Preview component shown during a drag in preview mode; {@code null} when idle. */
     private Component visualTempComponent;
     private final Ref<Component> dad;
     private Consumer<MouseEvent> onMouseDragging = ignored-> {};
@@ -28,6 +50,11 @@ public class Draggable extends Component {
     private double snapThreshold = DragSnap.SNAP_THRESHOLD;
 
     //diferencas
+    /**
+     * Pointer position inside the node's visual box at press time, in px. Keeping
+     * it constant while dragging makes the node move with the pointer instead of
+     * jumping so its corner sits under the cursor.
+     */
     private double offsetX, offsetY;
 
     /**
@@ -38,6 +65,12 @@ public class Draggable extends Component {
      * @param currentTarget componente que recebe os eventos do mouse
      * @param dad referência do contêiner que receberá o componente temporário
      * @param supplyComponent fábrica do componente visual temporário
+     *
+     * <p>The preview's top-left corner is placed at the pointer (no offset), so it
+     * appears to the lower right of the cursor. Any mouse button starts it. In
+     * this mode the {@link #setOnMousePressed(Consumer)} callback is never
+     * called and snapping does not apply. The handlers use
+     * {@code setOnMouse*}, replacing handlers previously set on the node.</p>
      */
     public Draggable(Component currentTarget, Ref<Component> dad, Supplier<Component> supplyComponent) {
         super(currentTarget.getJavaFxNode());
@@ -81,6 +114,11 @@ public class Draggable extends Component {
      *
      * @param currentTarget componente que será reposicionado
      * @param dad referência do contêiner que limita a movimentação
+     *
+     * <p>The handlers are event filters, so they run before handlers of the node
+     * and its children and coexist with them. Holding Alt while dragging
+     * disables snapping for that event. The parent is read from {@code dad} on
+     * every event, so the reference may be set after construction.</p>
      */
     public Draggable(Component currentTarget, Ref<Component> dad) {
         super(currentTarget.getJavaFxNode());
@@ -99,6 +137,8 @@ public class Draggable extends Component {
             var local = dad_.sceneToLocal(ev.getSceneX(), ev.getSceneY());
 
             //cursor atual dentro do canva - posicoes x e y do componente
+            // layoutX + minX is the visual left edge: for a Text with VISUAL bounds
+            // minX may be a few px, so it is added to measure from the glyphs.
             Bounds bounds = currentNode.getLayoutBounds();
             offsetX = local.getX() - (currentNode.getLayoutX() + bounds.getMinX());
             offsetY = local.getY() - (currentNode.getLayoutY() + bounds.getMinY());
@@ -128,6 +168,16 @@ public class Draggable extends Component {
         });
     }
 
+    /**
+     * Define a ação executada quando o botão do mouse é pressionado sobre o nó.
+     * <p>
+     * Only used in move mode, after the drag offset has been recorded. The
+     * event is passed as received by the filter, before the node's own handlers.
+     * </p>
+     *
+     * @param onMousePressed ação que recebe o evento de mouse pressionado
+     * @return esta instância para permitir encadeamento
+     */
     public Draggable setOnMousePressed(Consumer<MouseEvent> onMousePressed){
         this.onMousePressed = onMousePressed;
         return this;
@@ -177,6 +227,8 @@ public class Draggable extends Component {
      * @param guides overlay used only while dragging
      * @param threshold maximum alignment distance in canvas pixels
      * @return this draggable for chaining
+     * @throws IllegalArgumentException when {@code threshold} is negative or not finite
+     * @throws NullPointerException     when {@code neighbors} or {@code guides} is {@code null}
      */
     public Draggable snapping(Supplier<List<Node>> neighbors, SnapGuides guides, double threshold) {
         if (!Double.isFinite(threshold) || threshold < 0)
@@ -193,6 +245,7 @@ public class Draggable extends Component {
      * @param neighbors current neighboring nodes
      * @param guides transient overlay on the same canvas
      * @return this draggable for chaining
+     * @throws NullPointerException when {@code neighbors} or {@code guides} is {@code null}
      */
     public Draggable snapping(Supplier<List<Node>> neighbors, SnapGuides guides) {
         return snapping(neighbors, guides, DragSnap.SNAP_THRESHOLD);
@@ -207,10 +260,17 @@ public class Draggable extends Component {
      * @param requestedX posição horizontal solicitada, antes da aplicação dos limites
      * @param requestedY posição vertical solicitada, antes da aplicação dos limites
      * @param altDown se verdadeiro, ignora o encaixe e remove as guias
+     *
+     * <p>Snapping runs after clamping and only against visible siblings in the
+     * same parent; {@link DragSnap} refuses snaps that would leave
+     * {@code [0, maxX]} x {@code [0, maxY]}, so the result stays inside the parent.
+     * Neighbor boxes use parent bounds (with transforms) while the moving box
+     * uses layout bounds (without), which differ only for transformed nodes.</p>
      */
     private void relocateWithinParent(Node currentNode, Pane parent, double requestedX, double requestedY,
                                       boolean altDown) {
         Bounds bounds = currentNode.getLayoutBounds();
+        // Before the parent is laid out its size is 0, so max(0, ...) pins the node at 0.
         double maxX = Math.max(0, parent.getWidth() - bounds.getWidth());
         double maxY = Math.max(0, parent.getHeight() - bounds.getHeight());
 

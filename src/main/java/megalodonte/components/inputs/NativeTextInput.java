@@ -10,23 +10,56 @@ import javafx.scene.paint.Color;
 import javafx.scene.input.MouseEvent;
 import megalodonte.props.InputProps;
 
-/** Megalodonte's native single-line field for declarative, session-owned bindings. */
+/**
+ * Megalodonte's native single-line field for declarative, session-owned bindings.
+ * <p>
+ * A plain or password {@link TextField} in the {@link InputBase} box, styled with
+ * {@code text-field.css} when the resource is present. The caller binds it (the
+ * control is exposed through {@link #control()}). Password fields can get a
+ * show/hide toggle that keeps the bound PasswordField in place.
+ */
 public final class NativeTextInput extends InputBase {
     private TextField revealedField;
     private Button visibilityButton;
+    // Selection captured before focus moves to the toggle button, restored on the field
+    // that becomes visible; hasSavedSelection marks it as pending.
     private int savedAnchor;
     private int savedCaret;
     private boolean hasSavedSelection;
 
+    /**
+     * Creates the field.
+     *
+     * @param password {@code true} for a {@link PasswordField} that masks the text
+     * @param props    appearance and size options
+     */
     public NativeTextInput(boolean password, InputProps props) {
         super(password ? new PasswordField() : new TextField(), props);
         var stylesheet = getClass().getResource("/text-field.css");
         if (stylesheet != null) field.getStylesheets().add(stylesheet.toExternalForm());
     }
 
+    /**
+     * Returns the bound text control (a {@link PasswordField} for password inputs).
+     *
+     * @return the field that holds the value
+     */
     public TextField control() { return (TextField) field; }
 
-    /** The bound PasswordField stays in place; the revealed field mirrors its text. */
+    /**
+     * The bound PasswordField stays in place; the revealed field mirrors its text.
+     * <p>
+     * Adds a hidden TextField whose text is bound bidirectionally to the password field
+     * and whose prompt, inline style and heights follow it, plus an eye button on the
+     * right. Each click shows one field and hides the other, moves the focus to it and
+     * restores the previous selection; the accessible text switches between "Mostrar
+     * senha" and "Ocultar senha". The icon color is the theme {@code secondary} read
+     * once here, so a theme must be set and later theme changes do not recolor it.
+     * Calling it again does nothing.
+     *
+     * @return this input, for chaining
+     * @throws IllegalStateException if the input is not a password field
+     */
     public NativeTextInput enableVisibilityToggle() {
         if (!(field instanceof PasswordField)) throw new IllegalStateException("Visibility toggle requires a password field");
         if (visibilityButton != null) return this;
@@ -88,9 +121,24 @@ public final class NativeTextInput extends InputBase {
         return this;
     }
 
+    /**
+     * Returns the plain-text twin used while the password is visible.
+     *
+     * @return the revealed field, or {@code null} before {@link #enableVisibilityToggle()}
+     */
     public TextField revealedControl() { return revealedField; }
+    /**
+     * Returns the eye button.
+     *
+     * @return the toggle button, or {@code null} before {@link #enableVisibilityToggle()}
+     */
     public Button visibilityControl() { return visibilityButton; }
 
+    /**
+     * Stores the anchor and caret of a field so the selection survives the switch.
+     *
+     * @param source the field currently visible
+     */
     private void rememberSelection(TextField source) {
         savedAnchor = source.getAnchor();
         savedCaret = source.getCaretPosition();

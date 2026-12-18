@@ -4,11 +4,32 @@ import megalodonte.components.Menu;
 import megalodonte.components.MenuBar;
 import megalodonte.components.MenuItem;
 
+/**
+ * Console demo of the {@link Menu}/{@link MenuItem} fluent API; not used by the
+ * library at runtime.
+ *
+ * <p>It only builds menu models and prints them (Portuguese text) to standard
+ * output: it never creates a window, and does not touch JavaFX nodes until a
+ * {@link Menu} is created, which requires a theme to be set first.</p>
+ */
 public class MenuDemo {
+    /**
+     * Runs the demo.
+     *
+     * @param args ignored
+     */
     public static void main(String[] args) {
         demonstrateUsage();
     }
     
+    /**
+     * Builds two sample menus, prints their items, runs two actions and prints an
+     * example of the declarative {@link MenuBar} code an application would write.
+     *
+     * <p>Note: {@link Menu}'s constructor reads {@code ThemeManager.theme()} and
+     * creates JavaFX nodes, so without a theme configured this method fails with a
+     * {@link NullPointerException}.</p>
+     */
     public static void demonstrateUsage() {
         System.out.println("=== Demonstração da API de Menu ===\n");
         
