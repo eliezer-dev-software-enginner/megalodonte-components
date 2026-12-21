@@ -210,6 +210,17 @@ overloads: a plain `List<Component>`, a `List<T>` + mapper function, or a reacti
 `boolean isScrollable` overload). Reactive `Column` and `Row` items also accept an
 `int spacing` overload to set the gap inside their internal dynamic list.
 
+After a reactive `.items(...)`, chain `.whenEmpty(factory)` to show a placeholder while
+the list is empty. It takes the place of the items and leaves when the first item arrives;
+the factory runs again, for a new component, each time the list empties. Without a
+reactive `.items(...)` before it, `whenEmpty` throws `IllegalStateException`.
+
+```java
+new Column(new ColumnProps().fillWidth())
+        .items(ForEachState.of(documentos, doc -> itemCard(doc)), 16)
+        .whenEmpty(() -> cardNoDataFounded());
+```
+
 ```java
 return new Column().children(
         Components.FormTitle("LISTA DE PRODUTOS"),

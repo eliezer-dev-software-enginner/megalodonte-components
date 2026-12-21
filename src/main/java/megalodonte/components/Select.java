@@ -24,21 +24,50 @@ import static megalodonte.styles.util.StyleUtils.updateTextColor_Input;
 import static megalodonte.styles.util.StyleUtils.updateFontSize;
 import static megalodonte.styles.util.StyleUtils.applyStyleProperty;
 
+/**
+ * Themed dropdown selection over arbitrary objects, backed by a JavaFX {@link ComboBox}.
+ *
+ * <p>The Select keeps the full option list in {@code sourceItems}; the ComboBox
+ * items are a (possibly filtered) copy of it. Options are shown through a display
+ * mapper ({@code toString()} by default) while the selected value stays the original
+ * object. Cells are custom so the popup follows the theme (background, hover and
+ * selection colors, theme {@code small} font size) instead of the default Modena
+ * blue. Theme colors are read when cells are updated.</p>
+ *
+ * <p>In searchable mode the ComboBox becomes editable and typing filters options by
+ * a case-insensitive "contains" match on their display text. Unlike the Android
+ * Select, which binds a {@code String} state to a fixed option list, the desktop
+ * version is generic and its items may come from a state.</p>
+ *
+ * <p>All methods must be called on the JavaFX Application Thread, as must changes
+ * to bound states.</p>
+ *
+ * @param <T> type of the options
+ */
 public class Select<T> extends Component  {
 
     private final ComboBox<T> comboBox;
     private final SelectProps selectProps;
+    /** Complete option list; the ComboBox items are this list after filtering. */
     private final List<T> sourceItems = new ArrayList<>();
     private BiPredicate<T, T> itemComparator = (a, b) -> a == b;
     private Function<T, String> displayMapper = item -> item == null ? "" : item.toString();
     private boolean searchable;
+    /** Set while this class writes the editor text, so the editor listener ignores the change. */
     private boolean updatingEditor;
     private Component dropdownIcon;
 
+    /** Creates an empty, non-searchable select with default props. */
     public Select() {
         this(new SelectProps());
     }
 
+    /**
+     * Creates an empty select with themed cells.
+     *
+     * @param props colors, font and size options; when {@code props.isSearchable()}
+     *              the select starts in searchable mode
+     */
     public Select(SelectProps props) {
         super(new ComboBox<T>(), props);
         this.selectProps = props;
@@ -59,9 +88,22 @@ public class Select<T> extends Component  {
 
     /**
      * Célula da lista do popup: recebe fundo/hover/seleção do tema.
+     *
+     * <p>The style is recomputed when the cell's item, hover or selected flag
+     * changes, because cells are recycled by the popup's {@code ListView}.</p>
+     *
+     * @param mapper converts a non-null item to its displayed text
+     * @return a new cell for the popup list
      */
     private ListCell<T> themedListCell(Function<T, String> mapper) {
         ListCell<T> cell = new ListCell<>() {
+            /**
+             * Shows the mapped text (empty for empty cells or {@code null} items) and
+             * re-applies the theme style.
+             *
+             * @param item  item displayed by this recycled cell
+             * @param empty whether the cell has no item
+             */
             @Override
             protected void updateItem(T item, boolean empty) {
                 super.updateItem(item, empty);
@@ -79,9 +121,20 @@ public class Select<T> extends Component  {
      * transparente de propósito: o próprio ComboBox já tem fundo/borda/radius
      * do tema (via SelectProps) — se essa célula também pintar um fundo (como a
      * da lista faz), vira um retângulo reto por cima do box já arredondado.
+     *
+     * @param mapper converts a non-null item to its displayed text
+     * @return a new cell for the closed ComboBox
      */
     private ListCell<T> buttonCell(Function<T, String> mapper) {
         return new ListCell<>() {
+            /**
+             * Shows the mapped text with the theme {@code small} font size. The text
+             * color is the props' explicit text color or, when blank, the theme color
+             * of the props' tone ({@code INVERTED} uses the background color).
+             *
+             * @param item  the selected value
+             * @param empty whether nothing is selected
+             */
             @Override
             protected void updateItem(T item, boolean empty) {
                 super.updateItem(item, empty);
@@ -100,6 +153,13 @@ public class Select<T> extends Component  {
         };
     }
 
+    /**
+     * Applies the theme look to a popup cell: background is the selection color for
+     * the selected item, the hover color under the mouse, otherwise the theme
+     * background; text uses the primary text color. Empty cells get no style.
+     *
+     * @param cell popup cell to style
+     */
     private void styleListCell(ListCell<T> cell) {
         if (cell.isEmpty()) {
             cell.setStyle("");
@@ -119,6 +179,15 @@ public class Select<T> extends Component  {
         updateTextColor_Input(cell, theme.colors().textPrimary());
     }
 
+    /**
+     * Replaces the options with a snapshot of {@code items}.
+     *
+     * <p>The current filter is re-applied, and a selected value is kept, re-matched
+     * against the new list with the item comparator.</p>
+     *
+     * @param items new options in display order; {@code null} clears them
+     * @return this Select instance for method chaining
+     */
     public Select<T> items(Iterable<T> items) {
         var replacement = new ArrayList<T>();
         if (items != null) items.forEach(replacement::add);
@@ -127,10 +196,12 @@ public class Select<T> extends Component  {
     }
 
     /**
-     * Binds the Select items to a reactive State<List<T>>.
+     * Binds the Select items to a reactive {@code State<List<T>>}.
      * When the state changes, the ComboBox items are automatically updated.
+     * The state is read immediately; the current selection is kept and re-matched
+     * on every update (see {@link #items(Iterable)}).
      * 
-     * @param state the State<List<T>> containing the items
+     * @param state the {@code State<List<T>>} containing the items; a {@code null} list clears them
      * @return this Select instance for method chaining
      */
     public Select<T> items(State<List<T>> state) {
@@ -153,6 +224,13 @@ public class Select<T> extends Component  {
 //        return this;
 //    }
 
+    /**
+     * Read-only variant of {@link #items(State)}, e.g. for derived (mapped) states.
+     *
+     * @param state list of options, applied immediately and on every change;
+     *              a {@code null} list clears them
+     * @return this Select instance for method chaining
+     */
     public Select<T> items(ReadableState<List<T>> state) {
         state.subscribe(items -> {
             replaceItems(items);
@@ -163,6 +241,15 @@ public class Select<T> extends Component  {
 
 
 
+    /**
+     * Opens the dropdown when {@code condition} becomes {@code true} and closes it
+     * when it becomes {@code false}. The state is applied immediately, so a
+     * {@code true} value opens the popup as soon as possible; the popup can only show
+     * once the select is in a visible window.
+     *
+     * @param condition whether the dropdown should be open; must not hold {@code null}
+     * @return this Select instance for method chaining
+     */
     public Select<T> expandWhen(ReadableState<Boolean> condition) {
         condition.subscribe(shouldExpand -> {
             if (shouldExpand) {
@@ -174,6 +261,19 @@ public class Select<T> extends Component  {
         return this;
     }
 
+    /**
+     * Binds the selected value in both directions.
+     *
+     * <p>Choosing an option writes it to the state; in searchable mode, typing text
+     * that differs from the selected option clears the selection and writes
+     * {@code null}. Setting the state selects the option that the item comparator
+     * considers equal (so a freshly loaded copy of an entity selects the instance
+     * in the list); if none matches, the given object itself becomes the value even
+     * though it is not an option.</p>
+     *
+     * @param state selected value; {@code null} clears the selection
+     * @return this Select instance for method chaining
+     */
     public Select<T> value(State<T> state) {
         comboBox.valueProperty().addListener((obs, o, n) -> state.set(n));
         state.subscribe(newValue -> {
@@ -192,6 +292,9 @@ public class Select<T> extends Component  {
      * This is useful when working with objects that don't implement equals() properly
      * or when you want to compare items based on a specific field (like ID).
      * 
+     * The default compares references ({@code ==}). It is used when the bound value
+     * or the item list changes; it does not re-select the current value.
+     * 
      * @param comparator function that takes two items and returns true if they should be considered equal
      * @return this Select instance for method chaining
      */
@@ -205,7 +308,8 @@ public class Select<T> extends Component  {
      * using the custom comparator.
      * 
      * @param target the value to find
-     * @return the matching item from the list, or null if not found
+     * @return the matching item from the full (unfiltered) list, or {@code target}
+     *         itself if not found
      */
     private T findMatchingItem(T target) {
         for (T item : sourceItems) {
@@ -219,6 +323,10 @@ public class Select<T> extends Component  {
     /**
      * Configures the Select to compare items by their 'id' field using reflection.
      * This is useful for model objects that have an 'id' field but don't implement equals().
+     * Only a field declared directly in each object's own class is read (not an
+     * inherited one); when either object lacks it, or it cannot be read, the items
+     * are considered different unless they are the same reference. IDs are compared
+     * with {@code Objects.equals}.
      * 
      * @return this Select instance for method chaining
      */
@@ -247,7 +355,11 @@ public class Select<T> extends Component  {
     /**
      * Sets custom display text for items while maintaining full object references.
      * 
-     * @param mapper function to convert item to display text
+     * The mapper is used by the popup cells, the closed box, the search filter and,
+     * in searchable mode, the editor text converter. Cells are re-created with it.
+     * 
+     * @param mapper function to convert item to display text; {@code null} restores
+     *               {@code toString()}
      * @return this Select instance for method chaining
      */
     public Select<T> displayText(Function<T, String> mapper) {
@@ -262,6 +374,25 @@ public class Select<T> extends Component  {
      * Enables an editable, searchable dropdown. Typing filters the available
      * options by their display text while selecting an option still returns the
      * original typed object through {@link #value(State)}.
+     *
+     * <p>Behavior, all on the JavaFX Application Thread:</p>
+     * <ul>
+     *   <li>Editing text that differs from the selected option's display text clears
+     *       the value (keeping the typed text), filters the options and opens the
+     *       popup while focused, or closes it when nothing matches.</li>
+     *   <li>Selecting an option writes its display text into the editor.</li>
+     *   <li>Opening the popup shows every option when the editor still shows the
+     *       selected value, otherwise only matches; it closes again on the next pulse
+     *       if the filter leaves nothing.</li>
+     *   <li>Pressing the mouse on the editor opens the filtered popup.</li>
+     *   <li>Committing text (e.g. Enter) selects the option whose display text equals
+     *       it, ignoring case and surrounding spaces; otherwise the value becomes
+     *       {@code null}.</li>
+     * </ul>
+     * <p>The editor is restyled with theme colors and the native arrow is hidden
+     * unless a {@link #dropdownIcon(Component)} is set. Calling it again does nothing.</p>
+     *
+     * @return this Select instance for method chaining
      */
     public Select<T> searchable() {
         if (searchable) return this;
@@ -312,13 +443,33 @@ public class Select<T> extends Component  {
         return this;
     }
 
-    /** Replaces the native dropdown arrow with a framework component icon. */
+    /**
+     * Replaces the native dropdown arrow with a framework component icon.
+     *
+     * <p>Applied on the next pulse: the arrow button found in the skin gets a
+     * transparent background, 7 px padding and {@code icon} as its only child. On a
+     * non-searchable select it is applied once, so it only takes effect if the skin
+     * already exists by then.</p>
+     *
+     * @param icon component shown instead of the arrow
+     * @return this Select instance for method chaining
+     */
     public Select<T> dropdownIcon(Component icon) {
         this.dropdownIcon = icon;
         applySearchableSkin();
         return this;
     }
 
+    /**
+     * Restyles the skin's internal nodes on the next pulse ({@code Platform.runLater}),
+     * after {@code applyCss()} has created them: a borderless editor with theme
+     * background, primary text color and 6 px radius, and the arrow button either
+     * hidden (no icon) or showing {@link #dropdownIcon}.
+     *
+     * <p>Called again when the skin changes or the select enters a scene, because a
+     * new skin re-creates those nodes. The arrow button's children are replaced
+     * only when the icon is not already there.</p>
+     */
     private void applySearchableSkin() {
         Platform.runLater(() -> {
             comboBox.applyCss();
@@ -354,10 +505,27 @@ public class Select<T> extends Component  {
         });
     }
 
+    /**
+     * Installs the converter an editable ComboBox uses between its value and the
+     * editor text, based on the current display mapper.
+     */
     private void configureConverter() {
         comboBox.setConverter(new StringConverter<>() {
+            /**
+             * Converts the value to the editor text.
+             *
+             * @param item value to show
+             * @return its display text, or {@code ""} for {@code null}
+             */
             @Override public String toString(T item) { return display(item); }
 
+            /**
+             * Converts committed editor text back to a value by searching every option
+             * (not just the filtered ones) for an equal display text, ignoring case.
+             *
+             * @param text committed editor text
+             * @return the first matching option, or {@code null} when none matches
+             */
             @Override public T fromString(String text) {
                 String expected = text == null ? "" : text.trim();
                 return sourceItems.stream()
@@ -367,6 +535,13 @@ public class Select<T> extends Component  {
         });
     }
 
+    /**
+     * Stores the new full option list, re-applies the current search text (searchable
+     * mode) or shows all options, and restores the previously selected value by
+     * matching it against the new list.
+     *
+     * @param items new options; {@code null} clears them
+     */
     private void replaceItems(Iterable<T> items) {
         T selected = comboBox.getValue();
         sourceItems.clear();
@@ -375,10 +550,27 @@ public class Select<T> extends Component  {
         if (selected != null) comboBox.setValue(findMatchingItem(selected));
     }
 
+    /**
+     * Replaces the ComboBox items with the options matching {@code query}.
+     *
+     * @param query search text; blank shows every option
+     */
     private void applyFilter(String query) {
         comboBox.getItems().setAll(filteredItems(sourceItems, query, displayMapper));
     }
 
+    /**
+     * Pure filtering rule, package-private for tests: keeps the options whose display
+     * text contains the query, ignoring case ({@link Locale#ROOT}) and the query's
+     * surrounding whitespace. Accents are not normalized ("Sao" does not match "São").
+     *
+     * @param source  all options, in order
+     * @param query   search text; {@code null} or blank keeps every option
+     * @param display maps an option to its text; {@code null} items and {@code null}
+     *                texts never match a non-blank query
+     * @param <T>     type of the options
+     * @return an immutable list of the matching options, in source order
+     */
     static <T> List<T> filteredItems(List<T> source, String query, Function<T, String> display) {
         String normalized = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
         if (normalized.isEmpty()) return List.copyOf(source);
@@ -388,12 +580,24 @@ public class Select<T> extends Component  {
         }).toList();
     }
 
+    /**
+     * Null-safe display text of an option.
+     *
+     * @param item option, possibly {@code null}
+     * @return the mapper's text, or {@code ""} when the item or the text is {@code null}
+     */
     private String display(T item) {
         if (item == null) return "";
         String value = displayMapper.apply(item);
         return value == null ? "" : value;
     }
 
+    /**
+     * Writes the editor text without triggering the search listener, which would
+     * otherwise treat it as typing and clear the selection.
+     *
+     * @param value text to show in the editor
+     */
     private void setEditorText(String value) {
         updatingEditor = true;
         try {

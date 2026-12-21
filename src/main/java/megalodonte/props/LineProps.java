@@ -9,7 +9,17 @@ import megalodonte.base.theme.ThemeInterface;
 import static megalodonte.styles.util.StyleUtils.updateBackgroundColor;
 import static megalodonte.styles.util.StyleUtils.applyStyleProperty;
 
-/** Configura dimensões estáticas ou reativas de uma linha horizontal. */
+/**
+ * Configura dimensões estáticas ou reativas de uma linha horizontal.
+ * <p>
+ * The line is a {@link Region} painted with {@code -fx-background-color}. Defaults:
+ * 100px wide, 1px thick, theme {@code border} color, fixed width. Lengths are in px
+ * before {@link ScaleProvider} scaling. Invalid values (zero, negative, NaN or
+ * infinite) are ignored without an exception, keeping the previous value. The
+ * region is always at least 8px tall so it is easy to hit with the mouse; the
+ * painted stripe stays at the requested thickness, centered by
+ * {@code -fx-background-insets}.
+ */
 public class LineProps extends Props {
     private double width = 100;
     private double height = 1;

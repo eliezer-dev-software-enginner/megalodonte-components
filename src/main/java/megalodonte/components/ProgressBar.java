@@ -7,11 +7,32 @@ import megalodonte.styles.util.StyleUtils;
 
 import java.util.Objects;
 
-/** Progress indicator styled from the active Megalodonte theme. */
+/**
+ * Progress indicator styled from the active Megalodonte theme.
+ *
+ * <p>Horizontal determinate bar driven by an integer state from 0 to 100
+ * (percent); values outside that range are clamped, e.g. 150 shows a full bar.
+ * The fill uses {@code theme.colors().primary()} and the track
+ * {@code theme.colors().border()}, read once at construction through the custom
+ * properties of {@code progress-bar.css}. Unlike the Android counterpart, a
+ * {@code null} value is rejected instead of shown as 0.</p>
+ */
 public class ProgressBar extends Component {
 
     private final javafx.scene.control.ProgressBar pb;
 
+    /**
+     * Creates a bar that stretches horizontally and follows {@code progressState}.
+     *
+     * <p>The state is observed immediately and on every change; changes must happen
+     * on the JavaFX Application Thread. JavaFX expects a fraction, so the percent is
+     * divided by 100 (e.g. 40 becomes 0.4).</p>
+     *
+     * @param progressState progress in percent; a {@code null} value makes the
+     *                      subscription throw {@link NullPointerException}
+     * @throws NullPointerException if the state is {@code null}, no theme is set or
+     *                              the {@code progress-bar.css} resource is missing
+     */
     public ProgressBar(State<Integer> progressState) {
         super(new javafx.scene.control.ProgressBar(0));
         Objects.requireNonNull(progressState, "progressState");

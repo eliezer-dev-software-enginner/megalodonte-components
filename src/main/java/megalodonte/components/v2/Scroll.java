@@ -26,7 +26,7 @@ import megalodonte.base.theme.ThemeManager;
 /**
  * Vertical scroll container built from scratch — no {@code ScrollPane}/
  * {@code ScrollBar} {@code Control} under the hood, same spirit as
- * {@link Input} (v2): a plain {@link Pane} clips and translates the content,
+ * {@code Input} (v2): a plain {@link Pane} clips and translates the content,
  * a hand-drawn track/thumb/up-down-arrow-button column sits on the right,
  * sized and colored directly in Java. Since no native Control is involved,
  * no Modena CSS rule ever applies here — nothing to fight for specificity
@@ -46,9 +46,17 @@ import megalodonte.base.theme.ThemeManager;
  * <p>
  * Known limitations (out of scope for this first version): no horizontal
  * scrolling, no keyboard scrolling.
+ * <p>
+ * The content is resized to the viewport width (like {@code fitToWidth}). Sizes are px,
+ * not scaled. Thumb and arrow colors are the theme {@code secondary} (resting) and
+ * {@code primary} (hover), read once at construction, so a theme must be set and later
+ * theme changes do not recolor them. The scroll asks a VBox parent for all free height
+ * ({@code Vgrow ALWAYS}).
  */
 public class Scroll extends Component {
 
+    // Geometry in px: track column width, arrow button height, scroll step per arrow
+    // click, minimum thumb height and the arrow triangle size.
     private static final double TRACK_WIDTH = 12;
     private static final double BUTTON_HEIGHT = 14;
     private static final double STEP = 30;
@@ -70,10 +78,17 @@ public class Scroll extends Component {
     private final Color thumbColor;
     private final Color thumbActiveColor;
 
+    // Current vertical scroll in px (0 = top); the drag fields hold the mouse scene Y and
+    // scrollY when a thumb drag started.
     private double scrollY = 0;
     private double thumbDragStartY;
     private double thumbDragStartScroll;
 
+    /**
+     * Wraps a component in a vertically scrollable viewport with a hand-drawn scrollbar.
+     *
+     * @param component the content to scroll; its node becomes unmanaged
+     */
     public Scroll(Component component) {
         super(new Pane());
         this.outer = (Pane) node;
@@ -118,6 +133,12 @@ public class Scroll extends Component {
         relayout();
     }
 
+    /**
+     * Builds an arrow button: a 5x4px triangle that turns to the active color on hover.
+     *
+     * @param pointingUp {@code true} for the up button, {@code false} for the down button
+     * @return the button region
+     */
     private Region arrowButton(boolean pointingUp) {
         StackPane button = new StackPane();
         button.setCursor(Cursor.HAND);
@@ -138,12 +159,16 @@ public class Scroll extends Component {
         return button;
     }
 
+    /** Re-runs the layout when the outer pane is resized or the content bounds change. */
     private void setUpLayoutListeners() {
         outer.widthProperty().addListener((obs, o, n) -> relayout());
         outer.heightProperty().addListener((obs, o, n) -> relayout());
         content.layoutBoundsProperty().addListener((obs, o, n) -> relayout());
     }
 
+    /**
+     * Scrolls by the wheel's vertical delta (positive delta, wheel up, moves toward the top).
+     */
     private void setUpScrollWheel() {
         // Always consumed, even with nothing to scroll - same "traps the
         // gesture" contract megalodonte.components.Scroll.confineScrollEvents
@@ -155,6 +180,7 @@ public class Scroll extends Component {
         });
     }
 
+    /** Wires the arrow buttons to scroll 30px per step with auto-repeat. */
     private void setUpButtonHandlers() {
         setUpAutoRepeat(upButton, () -> scrollBy(-STEP));
         setUpAutoRepeat(downButton, () -> scrollBy(STEP));
@@ -170,6 +196,9 @@ public class Scroll extends Component {
      * button, matching {@code arrowButton()}'s own hover handlers - uses
      * {@code addEventHandler} instead of {@code setOnMouseExited} so it
      * doesn't clobber the hover color-reset already wired there.
+     *
+     * @param button the arrow button; ignored while disabled
+     * @param action one scroll step
      */
     private void setUpAutoRepeat(Region button, Runnable action) {
         PauseTransition initialDelay = new PauseTransition(REPEAT_INITIAL_DELAY);
@@ -195,6 +224,11 @@ public class Scroll extends Component {
         button.addEventHandler(MouseEvent.MOUSE_EXITED, e -> stop.run());
     }
 
+    /**
+     * Lets the user drag the thumb. The mouse travel is converted to content scroll by the
+     * ratio of the scrollable height to the free track length: with 600px to scroll and
+     * 200px of free track, every pixel dragged scrolls 3px.
+     */
     private void setUpThumbDrag() {
         thumb.setOnMousePressed(e -> {
             thumbDragStartY = e.getSceneY();
@@ -212,29 +246,65 @@ public class Scroll extends Component {
         });
     }
 
+    /** Switches the thumb to the active color while hovered. */
     private void setUpThumbHover() {
         thumb.setOnMouseEntered(e -> thumb.setBackground(solid(thumbActiveColor, 6)));
         thumb.setOnMouseExited(e -> thumb.setBackground(solid(thumbColor, 6)));
     }
 
+    /**
+     * Returns the scrolled content node.
+     *
+     * @return the content
+     */
     public Node getContent() { return content; }
+    /**
+     * Returns the current vertical scroll.
+     *
+     * @return offset in px from the top
+     */
     public double getScrollY() { return scrollY; }
+    /**
+     * Scrolls to a vertical offset, clamped between 0 and the overflow height.
+     *
+     * @param value desired offset in px from the top
+     */
     public void scrollTo(double value) { setScroll(value); }
 
+    /**
+     * Scrolls relative to the current position.
+     *
+     * @param delta px to move; positive scrolls down
+     */
     private void scrollBy(double delta) {
         setScroll(scrollY + delta);
     }
 
+    /**
+     * Clamps and applies a scroll position by moving the content up, then updates the thumb.
+     *
+     * @param value desired offset in px from the top
+     */
     private void setScroll(double value) {
         scrollY = clamp(value, 0, maxScroll());
         content.setLayoutY(-scrollY);
         relayout();
     }
 
+    /**
+     * Returns the content height.
+     *
+     * @return the height of the content's layout bounds
+     */
     private double contentHeight() {
         return content.getLayoutBounds().getHeight();
     }
 
+    /**
+     * Overflow height: how far the content can scroll.
+     *
+     * @return content height minus viewport height, never negative
+     */
     private double maxScroll() {
         return Math.max(0, contentHeight() - outer.getHeight());
     }
@@ -261,6 +331,12 @@ public class Scroll extends Component {
         }
     }
 
+    /**
+     * Positions viewport, content, track, arrow buttons and thumb; skipped while the outer
+     * pane has no size. The thumb height is the visible fraction of the free track (track
+     * minus both buttons), at least 20px: a 400px viewport over 1600px of content with 372px
+     * of free track gives a 93px thumb. Arrow buttons are disabled when nothing overflows.
+     */
     private void relayoutOnce() {
         double outerW = outer.getWidth();
         double outerH = outer.getHeight();
@@ -300,10 +376,25 @@ public class Scroll extends Component {
         downButton.setDisable(!scrollable);
     }
 
+    /**
+     * Creates a single-color rounded background.
+     *
+     * @param color  fill color
+     * @param radius corner radius in px
+     * @return the background
+     */
     private static Background solid(Color color, double radius) {
         return new Background(new BackgroundFill(color, new CornerRadii(radius), Insets.EMPTY));
     }
 
+    /**
+     * Limits a value to a range.
+     *
+     * @param value the value
+     * @param min   lower bound
+     * @param max   upper bound; if it is smaller than {@code min}, {@code min} is returned
+     * @return the clamped value
+     */
     private static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }

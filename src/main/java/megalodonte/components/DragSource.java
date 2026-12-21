@@ -7,13 +7,24 @@ import megalodonte.base.components.Component;
 
 import java.util.Objects;
 
-/** Starts a typed JavaFX drag-and-drop operation for a matching {@link DropZone}. */
+/**
+ * Starts a typed JavaFX drag-and-drop operation for a matching {@link DropZone}.
+ * <p>
+ * Rendered as a {@code StackPane} around the content. Unlike {@link Draggable},
+ * which moves a node inside a canvas with mouse events, this uses the platform
+ * drag-and-drop gesture: the content stays in place, the system shows the drag
+ * cursor, and the payload is delivered to whichever {@link DropZone} accepts it.
+ * The drag offers both copy and move; the drop zone accepts either.
+ * </p>
+ */
 public final class DragSource extends Component {
     /**
      * Wraps a component and places a textual payload on the dragboard when dragging begins.
      *
      * @param payload nonblank value to deliver to a drop zone
      * @param content visible component that starts the drag
+     * @throws NullPointerException     when {@code payload} or {@code content} is {@code null}
+     * @throws IllegalArgumentException when {@code payload} is blank
      */
     public DragSource(String payload, Component content) {
         super(new StackPane(Objects.requireNonNull(content, "content").getJavaFxNode()));
