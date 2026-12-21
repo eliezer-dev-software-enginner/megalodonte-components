@@ -54,7 +54,7 @@ dependencies {
 }
 ```
 
-The JitPack build resolves the published `megalodonte-base:0.0.2` release. The
+The JitPack build resolves the published `megalodonte-base:0.0.3` release. The
 published module declares that base artifact and RichTextFX as dependencies.
 The `ForEachState` used by this library comes from `megalodonte-base-desktop`. Applications
 using `megalodonte-theme` must resolve it separately; it is only a test dependency
