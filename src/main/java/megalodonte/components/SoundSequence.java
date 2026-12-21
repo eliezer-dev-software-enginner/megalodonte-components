@@ -8,7 +8,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import megalodonte.base.components.Component;
-import megalodonte.components.v2.HorizontalScroll;
+import megalodonte.components.HorizontalScroll;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

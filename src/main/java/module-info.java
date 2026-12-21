@@ -20,7 +20,6 @@ module megalodonte.components.desktop {
     exports megalodonte.components;
     exports megalodonte.components.inputs;
     exports megalodonte.components.layout_components;
-    exports megalodonte.components.v2;
     exports megalodonte.props;
 
     // NOT exported: megalodonte.styles.util

@@ -7,7 +7,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import megalodonte.base.components.Component;
-import megalodonte.components.v2.HorizontalScroll;
+import megalodonte.components.HorizontalScroll;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
