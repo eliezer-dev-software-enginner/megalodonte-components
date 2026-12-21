@@ -1,4 +1,4 @@
-package megalodonte.components.v2;
+package megalodonte.components;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
@@ -53,7 +53,7 @@ import megalodonte.base.theme.ThemeManager;
  * theme changes do not recolor them. The scroll asks a VBox parent for all free height
  * ({@code Vgrow ALWAYS}).
  */
-public class Scroll extends Component {
+public class CustomScroll extends Component {
 
     // Geometry in px: track column width, arrow button height, scroll step per arrow
     // click, minimum thumb height and the arrow triangle size.
@@ -89,7 +89,7 @@ public class Scroll extends Component {
      *
      * @param component the content to scroll; its node becomes unmanaged
      */
-    public Scroll(Component component) {
+    public CustomScroll(Component component) {
         super(new Pane());
         this.outer = (Pane) node;
         this.content = component.getJavaFxNode();
@@ -172,7 +172,7 @@ public class Scroll extends Component {
     private void setUpScrollWheel() {
         // Always consumed, even with nothing to scroll - same "traps the
         // gesture" contract megalodonte.components.Scroll.confineScrollEvents
-        // gives, so a Scroll nested inside another scrollable never leaks a
+        // gives, so a CustomScroll nested inside another scrollable never leaks a
         // wheel gesture up once it's aimed at this one.
         outer.addEventHandler(ScrollEvent.SCROLL, e -> {
             scrollBy(-e.getDeltaY());

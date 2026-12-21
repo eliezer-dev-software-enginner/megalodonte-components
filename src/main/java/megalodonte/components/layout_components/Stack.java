@@ -95,7 +95,7 @@ public class Stack extends Component {
     /**
      * Deixa este Stack esticar verticalmente se o pai (uma VBox) oferecer mais espaço, em
      * vez de travar na altura preferida do conteúdo — mesmo raciocínio de
-     * {@code megalodonte.v2.Show#fillHeight()} (module megalodonte-reactivity-desktop, not visible here).
+     * {@code megalodonte.Show#fillHeight()} (module megalodonte-reactivity-desktop, not visible here).
      *
      * @return this stack, for chaining
      */

@@ -1,4 +1,4 @@
-package megalodonte.components.v2;
+package megalodonte.components;
 
 import javafx.scene.Node;
 import javafx.scene.input.KeyCode;

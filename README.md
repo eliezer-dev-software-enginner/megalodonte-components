@@ -815,7 +815,7 @@ single source of truth for all close paths.
 
 ## Horizontal Scroll v2
 
-`new megalodonte.components.v2.HorizontalScroll(content)` clips content inside
+`new megalodonte.components.HorizontalScroll(content)` clips content inside
 native panes and draws its own scrollbar rather than using `ScrollPane`. It
 handles wheel and horizontal gestures, dragging, and Left/Right/Home/End keys.
 `scrollTo`, `getScrollX`, `reveal`, `getContent` and `refresh` control position,
