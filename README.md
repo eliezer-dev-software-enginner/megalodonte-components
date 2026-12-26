@@ -570,6 +570,21 @@ can be enabled declaratively with `new SelectProps().searchable()`. Use
 `.dropdownIcon(Component)` to replace the native JavaFX arrow with an icon from
 the application's icon family without coupling this library to that family.
 
+By default a searchable select is restricted to its options: typing text that
+matches no option clears the bound value. For `Select<String>`, chaining
+`.allowCustomText()` keeps the typed text as the value instead; for other types,
+`.allowCustomValues(Function<String, T>)` maps the typed text to a value of `T`.
+Both are opt-in, so selects backed by entities stay restricted to the listed items.
+
+```java
+var size = State.of("");
+new Select<String>()
+        .items(List.of("PP", "P", "M", "G", "GG"))
+        .value(size)
+        .searchable()
+        .allowCustomText();
+```
+
 `SelectProps` (extends `TextComponentProps<T>`): `bgColor/borderColor/borderWidth/borderRadius`,
 `height(int)`, `minWidth/maxWidth(double)`, `paddingAll/Top/Right/Down/Left(int)`,
 `disable()`, `tone(TextTone)`.

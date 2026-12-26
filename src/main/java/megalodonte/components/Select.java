@@ -14,6 +14,7 @@ import megalodonte.base.state.State;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.BiPredicate;
 import java.lang.reflect.Field;
@@ -53,6 +54,10 @@ public class Select<T> extends Component  {
     private BiPredicate<T, T> itemComparator = (a, b) -> a == b;
     private Function<T, String> displayMapper = item -> item == null ? "" : item.toString();
     private boolean searchable;
+    /** Whether typed text that matches no option is kept as the selected value. */
+    private boolean allowCustomValues;
+    /** Converts typed text to a value of type T when it matches no option. */
+    private Function<String, T> customValueMapper;
     /** Set while this class writes the editor text, so the editor listener ignores the change. */
     private boolean updatingEditor;
     private Component dropdownIcon;
@@ -390,7 +395,9 @@ public class Select<T> extends Component  {
      *       {@code null}.</li>
      * </ul>
      * <p>The editor is restyled with theme colors and the native arrow is hidden
-     * unless a {@link #dropdownIcon(Component)} is set. Calling it again does nothing.</p>
+     * unless a {@link #dropdownIcon(Component)} is set. Calling it again does nothing.
+     * To keep text that matches no option as a custom value, call
+     * {@link #allowCustomValues(Function)} or {@link #allowCustomText()}.</p>
      *
      * @return this Select instance for method chaining
      */
@@ -409,7 +416,16 @@ public class Select<T> extends Component  {
             T selected = comboBox.getValue();
             String selectedText = selected == null ? "" : display(selected);
             if (selected != null && selectedText.equals(newText)) return;
-            if (selected != null) {
+            if (allowCustomValues) {
+                // O texto digitado é o valor quando não há opção correspondente: não limpar a seleção.
+                updatingEditor = true;
+                try {
+                    comboBox.setValue(customValueFromText(newText));
+                } finally {
+                    updatingEditor = false;
+                }
+                applyFilter(newText);
+            } else if (selected != null) {
                 updatingEditor = true;
                 try {
                     comboBox.setValue(null);
@@ -417,8 +433,10 @@ public class Select<T> extends Component  {
                 } finally {
                     updatingEditor = false;
                 }
+                applyFilter(newText);
+            } else {
+                applyFilter(newText);
             }
-            applyFilter(newText);
             if (comboBox.getItems().isEmpty()) {
                 comboBox.hide();
             } else if ((comboBox.isFocused() || comboBox.getEditor().isFocused()) && !comboBox.isShowing()) {
@@ -429,18 +447,65 @@ public class Select<T> extends Component  {
             if (newValue != null) setEditorText(display(newValue));
         });
         comboBox.setOnShowing(event -> {
-            String query = comboBox.getEditor().getText();
-            T selected = comboBox.getValue();
-            applyFilter(selected != null && display(selected).equals(query) ? "" : query);
+            applyFilter(currentFilterQuery());
             if (comboBox.getItems().isEmpty()) Platform.runLater(comboBox::hide);
         });
         comboBox.getEditor().setOnMousePressed(event -> {
             if (!comboBox.isShowing()) {
-                applyFilter(comboBox.getEditor().getText());
+                applyFilter(allowCustomValues ? currentFilterQuery() : comboBox.getEditor().getText());
                 if (!comboBox.getItems().isEmpty()) comboBox.show();
             }
         });
         return this;
+    }
+
+    /**
+     * Habilita valores livres no modo pesquisável para selects de texto ({@code T = String}):
+     * o texto digitado que não corresponde a nenhuma opção é mantido como valor e gravado no
+     * {@link State} vinculado, em vez de limpar a seleção.
+     *
+     * @return this Select instance for method chaining
+     */
+    @SuppressWarnings("unchecked")
+    public Select<T> allowCustomText() {
+        return allowCustomValues(text -> (T) text);
+    }
+
+    /**
+     * Habilita valores livres no modo pesquisável, convertendo o texto digitado que não
+     * corresponde a nenhuma opção por meio de {@code customValueMapper}.
+     *
+     * @param customValueMapper converte o texto digitado em um valor de tipo {@code T}; não pode ser nulo
+     * @return this Select instance for method chaining
+     * @throws NullPointerException if {@code customValueMapper} is null
+     */
+    public Select<T> allowCustomValues(Function<String, T> customValueMapper) {
+        this.allowCustomValues = true;
+        this.customValueMapper = Objects.requireNonNull(customValueMapper, "customValueMapper");
+        if (searchable) configureConverter();
+        return this;
+    }
+
+    /**
+     * Query usada para filtrar o popup: quando o editor mostra o valor atual (inclusive um
+     * valor livre), exibe todas as opções em vez de filtrar pelo próprio valor.
+     *
+     * @return texto de filtro, ou {@code ""} quando o editor mostra o valor selecionado
+     */
+    private String currentFilterQuery() {
+        String query = comboBox.getEditor().getText();
+        T selected = comboBox.getValue();
+        return selected != null && display(selected).equals(query) ? "" : query;
+    }
+
+    /**
+     * Converte texto digitado ou confirmado em um valor livre.
+     *
+     * @param text texto a converter
+     * @return valor mapeado, sem espaços nas pontas
+     */
+    private T customValueFromText(String text) {
+        return customValueMapper.apply(text == null ? "" : text.trim());
     }
 
     /**
@@ -524,13 +589,16 @@ public class Select<T> extends Component  {
              * (not just the filtered ones) for an equal display text, ignoring case.
              *
              * @param text committed editor text
-             * @return the first matching option, or {@code null} when none matches
+             * @return the first matching option, the mapped custom value when free text is enabled,
+             *         or {@code null} when none matches
              */
             @Override public T fromString(String text) {
                 String expected = text == null ? "" : text.trim();
-                return sourceItems.stream()
+                T match = sourceItems.stream()
                         .filter(item -> display(item).equalsIgnoreCase(expected))
                         .findFirst().orElse(null);
+                if (match != null) return match;
+                return allowCustomValues ? customValueFromText(expected) : null;
             }
         });
     }
